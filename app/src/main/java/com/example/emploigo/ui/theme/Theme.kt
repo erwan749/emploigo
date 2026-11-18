@@ -1,58 +1,82 @@
 package com.example.emploigo.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+/** Les 4 thèmes disponibles (un par palette). `label` est affiché dans le sélecteur. */
+enum class AppTheme(val label: String, val palette: EmploiGoColors) {
+    V2_SOMBRE("V2 · Sombre", V2SombreColors),
+    V2_CLAIR("V2 · Clair", V2ClairColors),
+    ML_SOMBRE("Mission Locale · Sombre", MlSombreColors),
+    ML_CLAIR("Mission Locale · Clair", MlClairColors),
+}
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+val LocalEmploiGoColors = staticCompositionLocalOf { MlSombreColors }
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
-)
+/** Accès aux tokens : EmploiGoTheme.colors.primary, EmploiGoTheme.colors.surface... */
+object EmploiGoTheme {
+    val colors: EmploiGoColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalEmploiGoColors.current
+}
 
 @Composable
 fun EmploiGoTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    appTheme: AppTheme = AppTheme.ML_SOMBRE,
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
+    val c = appTheme.palette
 
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    // Pont vers Material 3 : les composants Material (Button, Text...) reprennent nos couleurs.
+    val materialColors = if (c.isDark) {
+        darkColorScheme(
+            primary = c.primary,
+            onPrimary = c.onPrimary,
+            secondary = c.selection,
+            onSecondary = c.onSelection,
+            background = c.bg,
+            onBackground = c.text,
+            surface = c.surface,
+            onSurface = c.text,
+            surfaceVariant = c.panel,
+            onSurfaceVariant = c.textSecondary,
+            error = c.danger,
+            onError = c.onDanger,
+            outline = c.borderStrong,
+            outlineVariant = c.border,
+            scrim = c.scrim,
+        )
+    } else {
+        lightColorScheme(
+            primary = c.primary,
+            onPrimary = c.onPrimary,
+            secondary = c.selection,
+            onSecondary = c.onSelection,
+            background = c.bg,
+            onBackground = c.text,
+            surface = c.surface,
+            onSurface = c.text,
+            surfaceVariant = c.panel,
+            onSurfaceVariant = c.textSecondary,
+            error = c.danger,
+            onError = c.onDanger,
+            outline = c.borderStrong,
+            outlineVariant = c.border,
+            scrim = c.scrim,
+        )
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalEmploiGoColors provides c) {
+        MaterialTheme(
+            colorScheme = materialColors,
+            typography = Typography, // défini dans Type.kt
+            content = content,
+        )
+    }
 }
