@@ -28,7 +28,7 @@ fun LoginScreen (
 
 @Preview
 @Composable
-fun SimpleComposablePreview() {
+private fun LoginScreenPreview() {
     EmploiGoTheme{
         LoginScreen(
             appTheme = AppTheme.ML_SOMBRE,

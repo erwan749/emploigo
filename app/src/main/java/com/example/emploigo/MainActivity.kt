@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var appTheme by rememberSaveable { mutableStateOf(AppTheme.ML_SOMBRE) }
+            var appTheme by rememberSaveable { mutableStateOf(AppTheme.V2_SOMBRE) }
             EmploiGoTheme(appTheme = appTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppNavHost(appTheme = appTheme, onThemeChange = { appTheme = it })
