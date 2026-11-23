@@ -6,7 +6,9 @@ plugins {
 android {
     namespace = "com.example.emploigo"
     compileSdk {
-        version = release(37)
+        version = release(37){
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -56,7 +58,5 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.maplibre.compose)
     runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
-    implementation("org.maplibre.gl:android-sdk:13.6.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("org.maplibre.compose:maplibre-compose:0.16.0")
+    implementation(libs.lifecycle.viewmodel.compose)
 }
