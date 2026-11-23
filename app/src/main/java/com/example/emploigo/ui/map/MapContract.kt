@@ -12,6 +12,12 @@ const val DIJON_ZOOM = 11.5
 /** Inclinaison de la caméra (en degrés) quand la vue 3D est activée. */
 const val PITCH_3D = 50.0
 
+/** Zoom minimum autorisé : la France métropolitaine remplit l'écran. */
+const val MIN_ZOOM = 5.0
+
+/** Zoom maximum autorisé : niveau de la rue. */
+const val MAX_ZOOM = 18.0
+
 /**
  * État de l'écran carte, exposé par le `MapViewModel`.
  *
