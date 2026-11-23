@@ -14,6 +14,10 @@ import org.maplibre.compose.map.MaplibreMap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Position
 
 @Composable
 fun MapScreen(
@@ -21,8 +25,13 @@ fun MapScreen(
     onThemeChange: (AppTheme) -> Unit,
     onLogoutClick: () -> Unit )
 {
+    val themeMap = if (appTheme == AppTheme.ML_SOMBRE) "fiord" else "liberty"
+    val mapBlackTheme = "https://tiles.openfreemap.org/styles/$themeMap"
+    val camera = CameraPosition(center = Position(latitude = 46.6, longitude = 2.5), zoom = 5.0, pitch = 0.0 )
+    val dynamic = rememberMapState(baseStyle = BaseStyle.Uri(mapBlackTheme), initialCameraPosition = camera)
     Box(modifier = Modifier.fillMaxSize()) {
-        MaplibreMap(modifier = Modifier.fillMaxSize())
+        MaplibreMap(modifier = Modifier.fillMaxSize(), state = dynamic)
+
 
         Button(
             onClick = onLogoutClick,
