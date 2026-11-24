@@ -40,7 +40,7 @@ fun MapScreen(
 {
     val state by viewModel.state.collectAsState()
     
-    val themeMap = if (appTheme == AppTheme.ML_SOMBRE) "fiord" else "liberty"
+    val themeMap = if (appTheme.palette.isDark) "fiord" else "liberty"
     val mapBlackTheme = "https://tiles.openfreemap.org/styles/$themeMap"
 
     val camera = CameraPosition(center = DIJON, zoom = DIJON_ZOOM, pitch = 0.0 )
@@ -55,7 +55,7 @@ fun MapScreen(
                     dynamic.animateCamera(CameraUpdate(pitch = effect.pitch))
                 is MapEffect.GoTo ->
                     dynamic.animateCamera(
-                        CameraUpdate(center = effect.center, zoom = effect.zoom, pitch = effect.zoom)
+                        CameraUpdate(center = effect.center, zoom = effect.zoom, pitch = effect.pitch)
                     )
             }
 
