@@ -53,7 +53,22 @@ class MapViewModel : ViewModel() {
             }
             MapIntent.ZoomIn -> zoomBy(+1.0)
             MapIntent.ZoomOut -> zoomBy(-1.0)
-            MapIntent.Recenter -> send(MapEffect.GoTo(DIJON, DIJON_ZOOM, 0.0))
+
+            MapIntent.Recenter -> send(
+                if (_state.value.hasLocationPermission) MapEffect.CenterOnUser
+                else MapEffect.RequestLocationPermission
+            )
+
+            is MapIntent.LocationPermissionResult -> {
+                _state.update { it.copy(hasLocationPermission = intent.granted) }
+                send(
+                    if (intent.granted) MapEffect.CenterOnUser
+                    else MapEffect.GoTo(DIJON, DIJON_ZOOM, 0.0)
+                )
+            }
+            is MapIntent.LocationPermissionSynced ->
+                _state.update { it.copy(hasLocationPermission = intent.granted) }
+
             MapIntent.Toggle3D -> send(
                 MapEffect.PitchTo(if (_state.value.is3D) 0.0 else PITCH_3D)
             )

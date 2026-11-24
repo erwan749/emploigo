@@ -59,4 +59,5 @@ dependencies {
     implementation(libs.maplibre.compose)
     runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }

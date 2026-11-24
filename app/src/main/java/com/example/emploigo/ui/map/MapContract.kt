@@ -35,6 +35,7 @@ data class MapUiState(
     val zoom: Double = DIJON_ZOOM,
     val pitch: Double = 0.0,
     val visibleBounds: BoundingBox? = null,
+    val hasLocationPermission: Boolean = false,
 ) {
     /**
      * Vrai si la carte est inclinée (vue 3D).
@@ -79,6 +80,20 @@ sealed interface MapIntent {
 
     /** Tap sur le bouton 2D/3D. */
     data object Toggle3D : MapIntent
+
+    /**
+     * Synchronise l'état avec la permission réelle (au démarrage de l'écran).
+     * Contrairement à [LocationPermissionResult], ne déclenche aucun effet :
+     * la carte reste sur Dijon.
+     */
+    data class LocationPermissionSynced(val granted: Boolean) : MapIntent
+
+    /**
+     * Résultat de la demande de permission de position.
+     *
+     * @property granted vrai si l'utilisateur a accordé la permission (précise ou approximative).
+     */
+    data class LocationPermissionResult(val granted: Boolean) : MapIntent
 }
 
 /**
@@ -107,4 +122,10 @@ sealed interface MapEffect {
         val zoom: Double,
         val pitch: Double,
     ) : MapEffect
+
+    /** Demander la permission de position à l'utilisateur (déclenché par « recentrer »). */
+    data object RequestLocationPermission : MapEffect
+
+    /** Lire la position une seule fois et y centrer la caméra. Rien n'est conservé. */
+    data object CenterOnUser : MapEffect
 }

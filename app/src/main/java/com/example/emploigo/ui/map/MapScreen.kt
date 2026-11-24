@@ -16,18 +16,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
+import org.maplibre.compose.expressions.dsl.asNumber
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.dsl.eq
+import org.maplibre.compose.expressions.dsl.feature
+import org.maplibre.compose.expressions.dsl.nil
+import org.maplibre.compose.layers.Anchor
+import org.maplibre.compose.layers.FillExtrusionLayer
+import org.maplibre.compose.layers.LocationIndicatorLayer
+import org.maplibre.compose.location.LocationPermission
+import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.VectorTileSource
+import org.maplibre.compose.sources.getBaseSource
 import org.maplibre.compose.style.BaseStyle
 
 @OptIn(FlowPreview::class)
@@ -44,7 +59,36 @@ fun MapScreen(
     val mapBlackTheme = "https://tiles.openfreemap.org/styles/$themeMap"
 
     val camera = CameraPosition(center = DIJON, zoom = DIJON_ZOOM, pitch = 0.0 )
-    val dynamic = rememberMapState(baseStyle = BaseStyle.Uri(mapBlackTheme), initialCameraPosition = camera)
+
+    val locationState = rememberLocationState()
+    val permissionGranted = locationState.permission is LocationPermission.Granted
+
+    val dynamic = rememberMapState(
+        baseStyle = BaseStyle.Uri(mapBlackTheme),
+        initialCameraPosition = camera,
+    ) {
+        // 3D uniquement pour fiord : liberty a déjà sa propre couche "building-3d"
+        if (appTheme.palette.isDark) {
+            getBaseSource<VectorTileSource>(id = "openmaptiles")?.let { tiles ->
+                Anchor.Above("building") {
+                    FillExtrusionLayer(
+                        id = "emploigo-building-3d",
+                        source = tiles,
+                        sourceLayer = "building",
+                        minZoom = 14f,
+                        filter = feature["hide_3d"] eq nil(),
+                        height = feature["render_height"].asNumber(const(0f)),
+                        base = feature["render_min_height"].asNumber(const(0f)),
+                        color = const(Color(0xFF3A4278)),
+                        opacity = const(0.8f),
+                    )
+                }
+            }
+        }
+        if (permissionGranted) {
+            LocationIndicatorLayer(id = "user", locationState = locationState)
+        }
+    }
 
     LaunchedEffect(dynamic){
         viewModel.effects.collect(){ effect ->
@@ -57,9 +101,41 @@ fun MapScreen(
                     dynamic.animateCamera(
                         CameraUpdate(center = effect.center, zoom = effect.zoom, pitch = effect.pitch)
                     )
+                MapEffect.RequestLocationPermission -> {
+                    val permission = locationState.permission
+                    if (permission is LocationPermission.NotGranted && permission.canRequest == false) {
+                        // Refus définitif : Android n'affiche plus la fenêtre, retour sur Dijon
+                        viewModel.onIntent(MapIntent.LocationPermissionResult(false))
+                    } else {
+                        locationState.requestPermission()
+                    }
+                }
+                MapEffect.CenterOnUser -> {
+                    val position = locationState.lastLocation?.position
+                    dynamic.animateCamera(
+                        if (position != null) CameraUpdate(center = position, zoom = 15.0)
+                        else CameraUpdate(center = DIJON, zoom = DIJON_ZOOM)
+                    )
+                }
             }
 
         }
+    }
+
+    LaunchedEffect(locationState) {
+        var first = true
+        snapshotFlow { locationState.permission is LocationPermission.Granted }
+            .distinctUntilChanged()
+            .collect { granted ->
+                if (first) {
+                    // Démarrage : on synchronise sans bouger la carte
+                    viewModel.onIntent(MapIntent.LocationPermissionSynced(granted))
+                    first = false
+                } else {
+                    // Changement après une demande : on centre (ou on retombe sur Dijon)
+                    viewModel.onIntent(MapIntent.LocationPermissionResult(granted))
+                }
+            }
     }
 
     LaunchedEffect(dynamic) {
@@ -84,14 +160,15 @@ fun MapScreen(
 
         Column(
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 16.dp),
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.ZoomIn) }) { Text("+") }
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.ZoomOut) }) { Text("−") }
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.Recenter) }) { Text("⌖") }
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.Toggle3D) }) {
+            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.Recenter) }, shape = CircleShape) { Text("⌖") }
+            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.ZoomIn) }, shape = CircleShape) { Text("+") }
+            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.ZoomOut) }, shape = CircleShape) { Text("−") }
+            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.Toggle3D) }, shape = CircleShape) {
                 Text(if (state.is3D) "2D" else "3D")
             }
         }
