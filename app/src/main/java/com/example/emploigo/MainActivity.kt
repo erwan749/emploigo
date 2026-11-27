@@ -16,12 +16,17 @@ import com.example.emploigo.navigation.AppNavHost
 import com.example.emploigo.ui.theme.AppTheme
 import com.example.emploigo.ui.theme.EmploiGoTheme
 
+/**
+ * Seule activité de l'app : elle pose le thème, une surface de fond et le graphe de navigation.
+ * Les écrans eux-mêmes sont dans `ui/` et sont choisis par [AppNavHost].
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge() // l'app dessine aussi sous la barre d'état et la barre de navigation
         setContent {
-            var appTheme by rememberSaveable { mutableStateOf(AppTheme.ML_SOMBRE) }
+            // Thème choisi par l'utilisateur. rememberSaveable : il survit à une rotation de l'écran.
+            var appTheme by rememberSaveable { mutableStateOf(AppTheme.V2_SOMBRE) }
             EmploiGoTheme(appTheme = appTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppNavHost(appTheme = appTheme, onThemeChange = { appTheme = it })

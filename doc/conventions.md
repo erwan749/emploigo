@@ -90,7 +90,24 @@ Règle de départ : un composant commence dans le package de son écran. Il mont
 8. **Pas de texte en dur** à terme : les textes visibles vont dans `strings.xml` (`stringResource(R.string.login_button)`). Les écrans bidons actuels en contiennent encore, à migrer.
 9. **Chaque écran a un `@Preview`** entouré de `EmploiGoTheme`.
 
-## 5. Checklist : ajouter un écran
+## 5. Architecture d'un écran : MVI
+
+Un écran qui a de la logique suit le modèle MVI. Exemple complet : `ui/company`.
+
+| Fichier | Contenu |
+| --- | --- |
+| `<Ecran>Contract.kt` | `<Ecran>State` (ce qui est affiché, immuable), `<Ecran>Intent` (actions de l'utilisateur), `<Ecran>Effect` (événements ponctuels : snackbar, navigation) |
+| `<Ecran>ViewModel.kt` | `state: StateFlow<State>`, `effects: Flow<Effect>` (un `Channel`), une seule entrée publique `onIntent(intent)`, et un `Factory` |
+| `<Ecran>Screen.kt` | Récupère le ViewModel avec `viewModel(factory = ...)`, collecte `state` (`collectAsStateWithLifecycle`) et `effects` (`LaunchedEffect`), puis délègue à un `<Ecran>Content` privé et sans état (c'est lui qui a les `@Preview`) |
+
+Règles :
+1. Seul le ViewModel produit un nouvel état. L'écran ne fait qu'afficher et envoyer des `Intent`.
+2. Un événement qui ne doit arriver qu'une fois (message, navigation décidée par la logique) est un `Effect`, jamais un champ de l'état.
+3. Les données passent par un repository **unique**, fourni par `AppContainer` (`EmploiGoApplication`). Ne jamais faire `XxxRepository()` dans un ViewModel.
+4. Un argument de navigation se lit dans le `SavedStateHandle` du ViewModel, avec une constante de `Routes` (ex. `Routes.COMPANY_ID_ARG`).
+5. Les messages d'erreur sont des `@StringRes` de `strings.xml`, jamais le texte d'une exception.
+
+## 6. Checklist : ajouter un écran
 
 1. Créer le package `ui/<ecran>` (clic droit sur `ui` → New → Package, en effaçant ce qui précède `<ecran>`).
 2. Créer `<Ecran>Screen.kt` avec ses callbacks en paramètres, puis son `@Preview`.

@@ -1,3 +1,68 @@
 <resources>
     <string name="app_name">EmploiGo</string>
+
+    <!-- Actions communes -->
+    <string name="action_back">Retour</string>
+    <string name="action_retry">Réessayer</string>
+
+    <!-- Fiche entreprise -->
+    <string name="company_detail_title">Fiche entreprise</string>
+    <string name="company_detail_not_provided">Non renseigné</string>
+    <string name="company_detail_sector">Secteur</string>
+    <string name="company_detail_activity">Activité</string>
+    <string name="company_detail_address">Adresse</string>
+    <string name="company_detail_professions">Métier(s)</string>
+    <string name="company_detail_inclusivity">Inclusivité</string>
+    <string name="company_detail_gender_equality">Équité femmes / hommes</string>
+    <string name="company_detail_gender_equality_yes">Respectée et promue</string>
+    <string name="company_detail_gender_equality_no">Non garantie</string>
+    <string name="company_detail_prm">Accessibilité PMR (personnes à mobilité réduite)</string>
+    <string name="company_detail_prm_yes">Accessible</string>
+    <string name="company_detail_prm_no">Non accessible</string>
+    <string name="company_detail_access">Moyens d\'accès (transports)</string>
+    <!-- %1$s : nom de l'arrêt Divia, %2$d : distance en mètres -->
+    <string name="company_detail_stop_tram">Tram, arrêt %1$s, à %2$d m</string>
+    <string name="company_detail_stop_bus">Bus, arrêt %1$s, à %2$d m</string>
+    <string name="company_detail_contact">Coordonnées de contact</string>
+    <string name="company_detail_phone">Téléphone</string>
+    <string name="company_detail_email">E-mail</string>
+    <string name="company_detail_website">Site web</string>
+    <string name="company_detail_favorite_add">Ajouter aux favoris</string>
+    <string name="company_detail_favorite_remove">Retirer des favoris</string>
+    <string name="company_detail_error_not_found">Cette entreprise est introuvable.</string>
+    <string name="company_detail_error_unexpected">La fiche n\'a pas pu s\'afficher. Vérifie ta connexion et réessaie.</string>
+    <string name="company_detail_error_favorite">Le favori n\'a pas pu être enregistré. Réessaie dans un instant.</string>
+    <string name="company_detail_error_auth">Connexion à l\'API refusée. Vérifie le compte de test dans local.properties.</string>
+    <string name="company_detail_jobs_page">Page de recrutement</string>
+
+    <!-- Carte (provisoire) -->
+    <string name="map_open_company_list">Voir les entreprises</string>
+
+    <!-- Liste des entreprises (provisoire, en attendant la carte) -->
+    <string name="company_list_title">Entreprises</string>
+    <string name="company_list_source_api">Données de l\'API locale</string>
+    <string name="company_list_source_fake">Données fictives (aucun compte de test configuré)</string>
+    <string name="company_list_empty">Aucune entreprise à afficher.</string>
+    <string name="company_list_error">La liste n\'a pas pu être chargée. L\'API est-elle démarrée ?</string>
+
+    <!-- Secteurs (codes de l'API) -->
+    <string name="sector_agriculture">Agriculture</string>
+    <string name="sector_food">Alimentation</string>
+    <string name="sector_industry">Industrie</string>
+    <string name="sector_energy_environment">Énergie et environnement</string>
+    <string name="sector_construction">Bâtiment et travaux publics</string>
+    <string name="sector_automotive">Automobile</string>
+    <string name="sector_retail">Commerce</string>
+    <string name="sector_transport_logistics">Transport et logistique</string>
+    <string name="sector_hospitality_tourism">Hôtellerie, restauration et tourisme</string>
+    <string name="sector_it_digital">Informatique et numérique</string>
+    <string name="sector_media_communication">Médias et communication</string>
+    <string name="sector_finance_real_estate">Banque, assurance et immobilier</string>
+    <string name="sector_business_services">Services aux entreprises</string>
+    <string name="sector_education_training">Enseignement et formation</string>
+    <string name="sector_health">Santé</string>
+    <string name="sector_social_personal_services">Social et services à la personne</string>
+    <string name="sector_beauty_wellness">Beauté et bien-être</string>
+    <string name="sector_culture_sport_leisure">Culture, sport et loisirs</string>
+    <string name="sector_public_service">Service public</string>
 </resources>

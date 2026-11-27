@@ -15,3 +15,5 @@
 local.properties
 
 Java.gitignore
+# Pages générées localement par l'outil de revue (rien à versionner).
+.artifacts/

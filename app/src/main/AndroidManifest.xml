@@ -2,7 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Nécessaire pour appeler l'API EmploiGo. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- android:name : la classe EmploiGoApplication est créée au lancement (dépendances partagées). -->
     <application
+        android:name=".EmploiGoApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
