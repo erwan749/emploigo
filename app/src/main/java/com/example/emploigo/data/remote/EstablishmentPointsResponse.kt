@@ -1,6 +1,6 @@
 package com.example.emploigo.data.remote
 
-import com.example.emploigo.data.model.EstablishmentPoint.EstablishmentPoint
+import com.example.emploigo.data.model.EstablishmentPoint
 import kotlinx.serialization.Serializable
 
 

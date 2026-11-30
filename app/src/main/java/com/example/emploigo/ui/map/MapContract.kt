@@ -1,5 +1,6 @@
 package com.example.emploigo.ui.map
 
+import com.example.emploigo.data.model.EstablishmentPoint
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -17,6 +18,11 @@ const val MIN_ZOOM = 5.0
 
 /** Zoom maximum autorisé : niveau de la rue. */
 const val MAX_ZOOM = 18.0
+
+const val LABEL_MIN_ZOOM = 14.5
+
+/** Nombre maximal d'étiquettes affichées en même temps. */
+const val MAX_LABELS = 8
 
 /**
  * État de l'écran carte, exposé par le `MapViewModel`.
@@ -36,6 +42,10 @@ data class MapUiState(
     val pitch: Double = 0.0,
     val visibleBounds: BoundingBox? = null,
     val hasLocationPermission: Boolean = false,
+    val points: List<EstablishmentPoint> = emptyList(),
+    val isLoading: Boolean = false,
+    val loadError: Boolean = false,
+    val labels: List<MapLabel> = emptyList(),
 ) {
     /**
      * Vrai si la carte est inclinée (vue 3D).
@@ -45,6 +55,14 @@ data class MapUiState(
      */
     val is3D: Boolean get() = pitch > 10.0
 }
+
+/** Entreprise affichée avec son nom sur la carte (la position est celle de l'entreprise). */
+data class MapLabel(
+    val siret: String,
+    val name: String,
+    val sector: String,
+    val position: Position,
+)
 
 /**
  * Actions de l'utilisateur ou de la vue, envoyées au `MapViewModel`.

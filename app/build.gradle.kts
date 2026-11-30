@@ -10,6 +10,10 @@ val devToken: String = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }.getProperty("DEV_TOKEN") ?: ""
+val apiUrl: String = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}.getProperty("API_BASE_URL") ?: ""
 
 android {
     namespace = "com.example.emploigo"
@@ -31,7 +35,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3000\"")
+            buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
             buildConfigField("String", "DEV_TOKEN", "\"$devToken\"")
         }
         release {

@@ -2,14 +2,22 @@ package com.example.emploigo.ui.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.emploigo.data.EstablishmentRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.emploigo.data.model.EstablishmentName
+import com.example.emploigo.data.model.EstablishmentPoint
+import org.maplibre.spatialk.geojson.Position
 
 /**
  * ViewModel de l'écran carte (architecture MVVI).
@@ -20,7 +28,7 @@ import kotlinx.coroutines.launch
  *
  * Ne dépend d'aucun objet d'interface MapLibre.
  */
-class MapViewModel : ViewModel() {
+class MapViewModel(private val repository: EstablishmentRepository = EstablishmentRepository()) : ViewModel() {
 
     private val _state = MutableStateFlow(MapUiState())
 
@@ -28,6 +36,8 @@ class MapViewModel : ViewModel() {
     val state: StateFlow<MapUiState> = _state.asStateFlow()
 
     private val _effects = Channel<MapEffect>(Channel.BUFFERED)
+    /** Noms déjà reçus, par SIRET : évite de les redemander à chaque déplacement de la carte. */
+    private val names = mutableMapOf<String, EstablishmentName>()
 
     /**
      * Effets à exécuter une seule fois par la vue (zoom, inclinaison, déplacement).
@@ -76,6 +86,26 @@ class MapViewModel : ViewModel() {
     }
 
     /**
+     * Choisit les points qui auront une étiquette et en récupère les noms manquants.
+     * Si la récupération échoue, on garde les étiquettes actuelles : les points restent affichés.
+     */
+    private suspend fun updateLabels(candidates: List<EstablishmentPoint>) {
+        val chosen = candidates.take(MAX_LABELS)
+        val missing = chosen.map { it.siret }.filter { it !in names }
+        if (missing.isNotEmpty()) {
+            val result = repository.names(missing)
+            if (result.isFailure) return
+            result.getOrNull()?.forEach { names[it.siret] = it }
+        }
+        val labels = chosen.mapNotNull { p ->
+            names[p.siret]?.let { n ->
+                MapLabel(p.siret, n.name, n.sector, Position(longitude = p.longitude, latitude = p.latitude))
+            }
+        }
+        _state.update { it.copy(labels = labels) }
+    }
+
+    /**
      * Demande un zoom relatif au zoom courant, borné entre [MIN_ZOOM] et [MAX_ZOOM].
      * Si le zoom cible est déjà atteint (limite touchée), aucun effet n'est envoyé.
      */
@@ -88,5 +118,29 @@ class MapViewModel : ViewModel() {
     /** Envoie un effet à la vue, sans bloquer l'appelant. */
     private fun send(effect: MapEffect) {
         viewModelScope.launch { _effects.send(effect) }
+    }
+
+    init {
+        viewModelScope.launch {
+            _state.map { it.visibleBounds }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collectLatest { bounds ->
+                    _state.update { it.copy(isLoading = true,
+                        loadError = false) }
+                    repository.points(bounds).onSuccess { list ->
+                        _state.update { it.copy(points = list,
+                            isLoading = false) }
+                    }.onFailure {
+                        _state.update { it.copy(loadError = true,
+                            isLoading = false) }
+                    }
+                }
+        }
+        viewModelScope.launch {
+            _state.map { if (it.zoom >= LABEL_MIN_ZOOM) it.points else emptyList() }
+                .distinctUntilChanged()
+                .collectLatest { candidates -> updateLabels(candidates) }
+        }
     }
 }

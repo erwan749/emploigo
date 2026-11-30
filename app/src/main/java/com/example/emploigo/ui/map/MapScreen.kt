@@ -21,9 +21,11 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.emploigo.ui.components.EmploiGoHeader
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,13 +38,16 @@ import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.nil
 import org.maplibre.compose.layers.Anchor
+import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.FillExtrusionLayer
 import org.maplibre.compose.layers.LocationIndicatorLayer
 import org.maplibre.compose.location.LocationPermission
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.VectorTileSource
 import org.maplibre.compose.sources.getBaseSource
+import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 
 @OptIn(FlowPreview::class)
@@ -54,6 +59,10 @@ fun MapScreen(
     viewModel: MapViewModel = viewModel(),)
 {
     val state by viewModel.state.collectAsState()
+
+    val radiusDot = const(7.dp)
+    val strokeDot = Color(0xFFFAFBF3)
+    val strokeWidthDot = const(2.dp)
     
     val themeMap = if (appTheme.palette.isDark) "fiord" else "liberty"
     val mapBlackTheme = "https://tiles.openfreemap.org/styles/$themeMap"
@@ -85,6 +94,49 @@ fun MapScreen(
                 }
             }
         }
+
+        val data = remember(state.points) {toFeatureCollection(state.points)}
+        val entreprise = rememberGeoJsonSource(GeoJsonData.Features(data))
+
+        CircleLayer(
+            id = "entreprise-0",
+            source = entreprise,
+            filter = feature["group"].asNumber(const(-1f)) eq const(0f),
+            color = const(appTheme.palette.company1),
+            radius = radiusDot,
+            strokeColor = const(strokeDot),
+            strokeWidth = strokeWidthDot
+        )
+        CircleLayer(
+            id = "entreprise-1",
+            source = entreprise,
+            filter = feature["group"].asNumber(const(-1f)) eq const(1f),
+            color = const(appTheme.palette.company2),
+            radius = radiusDot,
+            strokeColor = const(strokeDot),
+            strokeWidth = strokeWidthDot
+        )
+
+        CircleLayer(
+            id = "entreprise-2",
+            source = entreprise,
+            filter = feature["group"].asNumber(const(-1f)) eq const(2f),
+            color = const(appTheme.palette.company3),
+            radius = radiusDot,
+            strokeColor = const(strokeDot),
+            strokeWidth = strokeWidthDot
+        )
+
+        CircleLayer(
+            id = "entreprise-3",
+            source = entreprise,
+            filter = feature["group"].asNumber(const(-1f)) eq const(3f),
+            color = const(appTheme.palette.company4),
+            radius = radiusDot,
+            strokeColor = const(strokeDot),
+            strokeWidth = strokeWidthDot
+        )
+
         if (permissionGranted) {
             LocationIndicatorLayer(id = "user", locationState = locationState)
         }
@@ -143,12 +195,12 @@ fun MapScreen(
             .filterNotNull()
             .debounce(300)
             .collect { viewport ->
-                val camera = dynamic.cameraPosition
+                val curent = dynamic.cameraPosition
                 viewModel.onIntent(
                     MapIntent.CameraChanged(
-                        center = camera.center,
-                        zoom = camera.zoom,
-                        pitch = camera.pitch,
+                        center = curent.center,
+                        zoom = curent.zoom,
+                        pitch = curent.pitch,
                         bounds = viewport.visibleBounds.toBoundingBox(),
                     )
                 )
@@ -157,6 +209,21 @@ fun MapScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         MaplibreMap(modifier = Modifier.fillMaxSize(), state = dynamic)
+
+        val viewport = dynamic.viewport
+        if (viewport != null && state.labels.isNotEmpty()) {
+            LabelsOverlay(
+                labels = state.labels,
+                appTheme = appTheme,
+                project = { label -> dynamic.screenLocationFromPosition(label.position) },
+            )
+        }
+
+        EmploiGoHeader(
+            appTheme = appTheme,
+            onThemeChange = onThemeChange,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
 
         Column(
             modifier = Modifier
