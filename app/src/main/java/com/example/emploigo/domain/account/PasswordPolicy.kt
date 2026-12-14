@@ -1,11 +1,11 @@
-package com.example.emploigo.data.auth
+package com.example.emploigo.domain.account
 
 /**
- * Règles de saisie du compte, identiques à celles de l'API (src/modules/auth/rules.js).
+ * Règles de saisie du compte (domain : Kotlin pur), identiques à celles de l'API (src/modules/auth/rules.js).
  * Les deux côtés sont vérifiés par les mêmes cas : test/fixtures/password-rule-cases.json de l'API,
  * copié dans app/src/test/resources (voir PasswordRuleTest).
  */
-object AccountRules {
+object PasswordPolicy {
     const val PASSWORD_MIN = 12
     const val PASSWORD_MAX = 128
 

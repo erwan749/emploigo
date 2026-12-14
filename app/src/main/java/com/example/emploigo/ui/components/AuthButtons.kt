@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +57,7 @@ fun PrimaryButton(
             disabledContainerColor = colors.primary.copy(alpha = 0.4f),
             disabledContentColor = colors.onPrimary.copy(alpha = 0.6f),
         ),
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = colors.onPrimary, strokeWidth = 2.dp)
         else Text(text, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -91,7 +91,7 @@ fun SecondaryButton(
             disabledContainerColor = colors.bg,
             disabledContentColor = colors.text.copy(alpha = 0.5f),
         ),
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
         if (loading) {
             CircularProgressIndicator(Modifier.size(22.dp), color = colors.text, strokeWidth = 2.dp)

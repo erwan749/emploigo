@@ -1,6 +1,13 @@
 package com.example.emploigo.ui.login
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.dimensionResource
+import com.example.emploigo.ui.security.textSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +88,34 @@ fun LoginScreen(
     LoginContent(state, viewModel::onIntent)
 }
 
+/** Bannière d'information (pas d'erreur) : demande de suppression enregistrée, avec la date. */
+@Composable
+private fun LoginNotice(message: String) {
+    val colors = EmploiGoTheme.colors
+    val shape = RoundedCornerShape(dimensionResource(R.dimen.row_corner))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.panel, shape)
+            .border(dimensionResource(R.dimen.row_border), colors.info, shape)
+            .padding(dimensionResource(R.dimen.row_padding))
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.item_gap)),
+    ) {
+        Icon(Icons.Outlined.Info, contentDescription = null, tint = colors.info)
+        Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.small_gap) / 2)) {
+            Text(
+                stringResource(R.string.login_notice_deletion_title),
+                color = colors.text,
+                fontFamily = Inter,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = textSize(R.dimen.text_row_title),
+            )
+            Text(message, color = colors.text, fontFamily = Inter, fontSize = textSize(R.dimen.text_small))
+        }
+    }
+}
+
 @Composable
 private fun LoginContent(state: LoginUiState, onIntent: (LoginIntent) -> Unit) {
     val colors = EmploiGoTheme.colors
@@ -108,6 +143,10 @@ private fun LoginContent(state: LoginUiState, onIntent: (LoginIntent) -> Unit) {
         Text(stringResource(R.string.login_subtitle), color = colors.textSecondary, fontFamily = Inter, fontSize = 16.sp)
         Spacer(Modifier.height(30.dp))
 
+        if (state.notice != null) {
+            LoginNotice(state.notice.text())
+            Spacer(Modifier.height(dimensionResource(R.dimen.section_gap)))
+        }
         AuthTextField(
             value = state.identifier,
             onValueChange = { onIntent(LoginIntent.IdentifierChanged(it)) },

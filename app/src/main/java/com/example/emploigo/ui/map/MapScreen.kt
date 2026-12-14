@@ -16,7 +16,6 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.ViewInAr
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -101,7 +100,7 @@ private val DOT_STROKE = 2.dp
 fun MapScreen(
     appTheme: AppTheme,
     onThemeChange: (AppTheme) -> Unit,
-    onLogoutClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     viewModel: MapViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -343,7 +342,7 @@ fun MapScreen(
         }
 
         Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
-            EmploiGoHeader(appTheme = appTheme, onThemeChange = onThemeChange)
+            EmploiGoHeader(appTheme = appTheme, onThemeChange = onThemeChange, onSettingsClick = onSettingsClick)
             state.error?.let { error ->
                 MapErrorMessage(
                     error = error,
@@ -375,15 +374,6 @@ fun MapScreen(
             )
         }
 
-        Button(
-            onClick = onLogoutClick,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-        ) {
-            Text("Se déconnecter")
-        }
     }
 }
 
@@ -466,7 +456,7 @@ private fun MapScreenPreview() {
         MapScreen(
             appTheme = AppTheme.ML_SOMBRE,
             onThemeChange = {},
-            onLogoutClick = {}
+            onSettingsClick = {}
         )
     }
 }

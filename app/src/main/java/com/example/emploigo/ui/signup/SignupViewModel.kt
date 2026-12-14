@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.emploigo.AppGraph
 import com.example.emploigo.R
-import com.example.emploigo.data.auth.AccountRules
+import com.example.emploigo.domain.account.PasswordPolicy
 import com.example.emploigo.data.auth.AuthFailure
 import com.example.emploigo.data.auth.AuthRepository
 import com.example.emploigo.data.auth.authFailure
@@ -46,7 +46,7 @@ class SignupViewModel(private val auth: AuthRepository = AppGraph.auth) : ViewMo
             SignupIntent.SubmitCredentials -> submitCredentials()
 
             is SignupIntent.CodeChanged -> _state.update {
-                it.copy(code = AccountRules.codeDigits(intent.value), codeError = null, error = null)
+                it.copy(code = PasswordPolicy.codeDigits(intent.value), codeError = null, error = null)
             }
             SignupIntent.SubmitCode -> submitCode()
             SignupIntent.ResendCode -> resendCode()

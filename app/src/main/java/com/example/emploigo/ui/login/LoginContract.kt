@@ -12,6 +12,8 @@ data class LoginUiState(
     val loading: Boolean = false,
     val googleLoading: Boolean = false,
     val error: AuthMessage? = null,
+    /** Information après une fin de session voulue (suppression demandée), lue une seule fois. */
+    val notice: AuthMessage? = null,
 ) {
     val identifierMissing get() = identifierTouched && identifier.isBlank()
     val passwordMissing get() = passwordTouched && password.isEmpty()

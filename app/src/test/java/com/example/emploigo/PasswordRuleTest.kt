@@ -1,7 +1,7 @@
 package com.example.emploigo
 
-import com.example.emploigo.data.auth.AccountRules
-import com.example.emploigo.data.auth.AccountRules.PasswordCriterion
+import com.example.emploigo.domain.account.PasswordPolicy
+import com.example.emploigo.domain.account.PasswordPolicy.PasswordCriterion
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -31,21 +31,21 @@ class PasswordRuleTest {
             val password = case["password"]!!.jsonPrimitive.content
             val name = case["name"]!!.jsonPrimitive.content
             val expectedMissing = case["missing"]!!.jsonArray.map { names.getValue(it.jsonPrimitive.content) }.toSet()
-            val missing = PasswordCriterion.entries.toSet() - AccountRules.passwordMet(password)
+            val missing = PasswordCriterion.entries.toSet() - PasswordPolicy.passwordMet(password)
             assertEquals(name, expectedMissing, missing)
-            assertEquals(name, case["accepted"]!!.jsonPrimitive.boolean, AccountRules.passwordValid(password))
+            assertEquals(name, case["accepted"]!!.jsonPrimitive.boolean, PasswordPolicy.passwordValid(password))
         }
     }
 
     @Test
     fun pseudoEmailEtCode() {
-        assertTrue(AccountRules.usernameValid("jeune_dijon.21"))
-        assertFalse(AccountRules.usernameValid("léa"))
-        assertFalse(AccountRules.usernameValid("a"))
-        assertFalse(AccountRules.usernameValid("a..b"))
-        assertTrue(AccountRules.emailValid(" neo@exemple.fr "))
-        assertFalse(AccountRules.emailValid("neo@exemple"))
-        assertEquals("482913", AccountRules.codeDigits("482 913"))
-        assertEquals("123456", AccountRules.codeDigits("12-34-56-78"))
+        assertTrue(PasswordPolicy.usernameValid("jeune_dijon.21"))
+        assertFalse(PasswordPolicy.usernameValid("léa"))
+        assertFalse(PasswordPolicy.usernameValid("a"))
+        assertFalse(PasswordPolicy.usernameValid("a..b"))
+        assertTrue(PasswordPolicy.emailValid(" neo@exemple.fr "))
+        assertFalse(PasswordPolicy.emailValid("neo@exemple"))
+        assertEquals("482913", PasswordPolicy.codeDigits("482 913"))
+        assertEquals("123456", PasswordPolicy.codeDigits("12-34-56-78"))
     }
 }

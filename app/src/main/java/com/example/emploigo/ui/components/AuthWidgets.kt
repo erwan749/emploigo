@@ -30,7 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.emploigo.R
-import com.example.emploigo.data.auth.AccountRules.PasswordCriterion
+import com.example.emploigo.domain.account.PasswordPolicy.PasswordCriterion
 import com.example.emploigo.ui.theme.EmploiGoTheme
 import com.example.emploigo.ui.theme.Inter
 import com.example.emploigo.ui.theme.JetBrainsMono
@@ -74,7 +74,12 @@ fun PasswordRulesList(met: Set<PasswordCriterion>, modifier: Modifier = Modifier
             val ok = criterion in met
             Text(
                 text = (if (ok) "✓  " else "○  ") + labels[index],
-                color = if (ok) colors.primary else colors.textSecondary,
+                // Sur fond clair, primary (jaune ou vert clair) passe sous 3:1 : on garde le texte, en gras.
+                color = when {
+                    !ok -> colors.textSecondary
+                    colors.isDark -> colors.primary
+                    else -> colors.text
+                },
                 fontFamily = Inter,
                 fontWeight = if (ok) FontWeight.SemiBold else FontWeight.Normal,
                 fontSize = 13.sp,

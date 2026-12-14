@@ -7,6 +7,8 @@ import com.example.emploigo.R
 import com.example.emploigo.data.auth.AuthFailure
 import com.example.emploigo.data.auth.AuthRepository
 import com.example.emploigo.data.auth.authFailure
+import com.example.emploigo.domain.account.SessionEndNotice
+import com.example.emploigo.domain.account.SessionEndNotices
 import com.example.emploigo.ui.auth.AuthMessage
 import com.example.emploigo.ui.auth.genericMessage
 import kotlinx.coroutines.channels.Channel
@@ -16,9 +18,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-class LoginViewModel(private val auth: AuthRepository = AppGraph.auth) : ViewModel() {
-    private val _state = MutableStateFlow(LoginUiState())
+/** Date d'effacement au format long français : « 24 décembre 2026 ». */
+private val LONG_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
+
+private fun SessionEndNotice.message() = when (this) {
+    is SessionEndNotice.AccountDeletionScheduled -> AuthMessage(R.string.login_notice_deletion, erasureDate.format(LONG_DATE))
+}
+
+class LoginViewModel(
+    private val auth: AuthRepository = AppGraph.auth,
+    notices: SessionEndNotices = AppGraph.sessionNotices,
+) : ViewModel() {
+    // La notice n'est lue qu'une fois : un second écran de connexion ne la remontre pas.
+    private val _state = MutableStateFlow(LoginUiState(notice = notices.consumeNotice()?.message()))
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
     private val _effects = Channel<LoginEffect>(Channel.BUFFERED)

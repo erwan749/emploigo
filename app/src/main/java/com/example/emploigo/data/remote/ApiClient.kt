@@ -3,6 +3,7 @@ package com.example.emploigo.data.remote
 import com.example.emploigo.BuildConfig
 import com.example.emploigo.data.session.SessionManager
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.HttpTimeout
@@ -16,7 +17,10 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 
-val client = HttpClient(OkHttp) {
+val client = buildApiClient(OkHttp.create())
+
+/** Le client de l'API sur un moteur donné : OkHttp dans l'app, MockEngine dans les tests. */
+fun buildApiClient(engine: HttpClientEngine) = HttpClient(engine) {
     expectSuccess = true
     install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     install(HttpTimeout) { requestTimeoutMillis = 10_000 }
