@@ -154,4 +154,24 @@
     <string name="favorites_tip">Touche le cœur d’une entreprise pour l’ajouter ou la retirer de tes favoris.</string>
     <string name="favorites_error_title">Favoris indisponibles</string>
     <string name="favorites_error">Tes favoris n’ont pas pu se charger.</string>
+    <string name="filters_too_many_jobs">20 métiers au plus</string>
+    <string name="filters_button">Filtres</string>
+    <string name="filters_button_count">Filtres · %1$d</string>
+    <string name="filters_title">Filtres</string>
+    <string name="filters_close">Fermer les filtres</string>
+    <string name="filters_sector">Secteur d’activité</string>
+    <string name="filters_all_sectors">Tous les secteurs</string>
+    <string name="filters_sectors_count">%1$d secteurs</string>
+    <string name="filters_job">Métier</string>
+    <string name="filters_all_jobs">Tous les métiers</string>
+    <string name="filters_job_search">Ajouter un métier</string>
+    <string name="filters_jobs_hint">Tape au moins 2 lettres.</string>
+    <string name="filters_jobs_none">Aucun métier trouvé.</string>
+    <string name="filters_jobs_error">Les métiers n’ont pas pu se charger. Vérifie ta connexion.</string>
+    <string name="filters_reset">Réinitialiser</string>
+    <string name="filters_apply">Appliquer</string>
+    <string name="filters_remove">Retirer le filtre %1$s</string>
+    <string name="filters_no_result">Aucune entreprise ne correspond à vos filtres</string>
+    <string name="filters_no_result_message">Retire un filtre ou déplace la carte.</string>
+    <string name="filters_clear_all">Supprimer les filtres</string>
 </resources>

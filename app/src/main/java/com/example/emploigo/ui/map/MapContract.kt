@@ -5,6 +5,7 @@ import com.example.emploigo.data.LoadFailure
 import com.example.emploigo.data.model.EstablishmentDetail
 import com.example.emploigo.data.model.EstablishmentPoint
 import com.example.emploigo.data.model.EstablishmentSummary
+import com.example.emploigo.data.model.MapFilters
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -91,6 +92,12 @@ data class MapUiState(
     val list: CompanyList = CompanyList(),
     /** SIRET des favoris du jeune, partagés avec la fiche et Mes favoris. */
     val favorites: Set<String> = emptySet(),
+    /** Vrai dès que les points de la zone ont été reçus au moins une fois. */
+    val pointsLoaded: Boolean = false,
+    /** Filtres appliqués à la carte et à la liste (US #33), gardés sur l'appareil. */
+    val filters: MapFilters = MapFilters(),
+    /** Écran 14 « Filtres » ouvert, avec les choix pas encore appliqués ; `null` s'il est fermé. */
+    val filterSheet: FilterSheet? = null,
 ) {
     /**
      * Nombre affiché dans « Entreprises (N) » : le total de la liste si elle montre la zone visible,
@@ -98,6 +105,13 @@ data class MapUiState(
      */
     val companyCount: Int
         get() = list.total?.takeIf { list.bounds.sameZone(visibleBounds) } ?: points.size
+
+    /**
+     * Vrai si des filtres sont actifs et qu'aucune entreprise de la zone n'y correspond : l'écran
+     * affiche « Aucune entreprise ne correspond à vos filtres » et propose de les supprimer.
+     */
+    val noFilterResult: Boolean
+        get() = !filters.isEmpty && pointsLoaded && !isLoading && companiesFailure == null && points.isEmpty()
 
     /** Entreprise touchée sur la carte, ou `null`. */
     val selectedSiret: String? get() = preview?.siret
@@ -169,6 +183,39 @@ fun BoundingBox?.sameZone(other: BoundingBox?): Boolean {
     val eps = 1e-5
     return kotlin.math.abs(west - other.west) < eps && kotlin.math.abs(south - other.south) < eps &&
         kotlin.math.abs(east - other.east) < eps && kotlin.math.abs(north - other.north) < eps
+}
+
+/**
+ * Écran 14 « Filtres » ouvert. Les choix restent un brouillon ([draft]) jusqu'à « Appliquer » :
+ * fermer l'écran les abandonne.
+ *
+ * @property jobQuery texte tapé dans le champ « Métier ».
+ * @property suggestions métiers proposés pour ce texte (2 lettres au moins).
+ */
+data class FilterSheet(
+    val draft: MapFilters,
+    val jobQuery: String = "",
+    val suggestions: List<String> = emptyList(),
+    val suggestionsLoading: Boolean = false,
+    /** Les suggestions n'ont pas pu être chargées (hors-ligne…) ; les secteurs restent utilisables. */
+    val suggestionsFailed: Boolean = false,
+)
+
+/** Un filtre actif, tel qu'il apparaît en pastille sur la carte. */
+sealed interface ActiveFilter {
+    data class Sector(val code: String) : ActiveFilter
+    data class Job(val label: String) : ActiveFilter
+}
+
+/** Les filtres actifs, secteurs puis métiers, dans l'ordre des pastilles. */
+fun MapFilters.active(): List<ActiveFilter> =
+    sectors.sortedBy { MapFilters.ALL_SECTORS.indexOf(it) }.map { ActiveFilter.Sector(it) } +
+        jobs.sorted().map { ActiveFilter.Job(it) }
+
+/** Les mêmes filtres sans celui-ci. */
+fun MapFilters.without(filter: ActiveFilter): MapFilters = when (filter) {
+    is ActiveFilter.Sector -> copy(sectors = sectors - filter.code)
+    is ActiveFilter.Job -> copy(jobs = jobs - filter.label)
 }
 
 /** Les trois hauteurs du volet « Entreprises ». */
@@ -289,6 +336,33 @@ sealed interface MapIntent {
 
     /** Cœur d'une ligne de la liste. */
     data class ListFavoriteToggled(val siret: String) : MapIntent
+
+    /** Bouton « Filtres » du volet : ouvre l'écran 14 avec les filtres actuels. */
+    data object FiltersClicked : MapIntent
+
+    /** Croix, voile ou retour système sur l'écran 14 : les choix non appliqués sont abandonnés. */
+    data object FiltersDismissed : MapIntent
+
+    /** Un secteur coché ou décoché dans l'écran 14. */
+    data class FilterSectorToggled(val code: String) : MapIntent
+
+    /** Le texte du champ « Métier » a changé. */
+    data class FilterJobQueryChanged(val text: String) : MapIntent
+
+    /** Un métier coché ou décoché dans l'écran 14. */
+    data class FilterJobToggled(val label: String) : MapIntent
+
+    /** « Réinitialiser » dans l'écran 14 : vide les choix (rien n'est appliqué avant « Appliquer »). */
+    data object FiltersResetClicked : MapIntent
+
+    /** « Appliquer » : les choix filtrent la carte et la liste, et sont gardés sur l'appareil. */
+    data object FiltersApplied : MapIntent
+
+    /** Croix d'une pastille sur la carte : ce filtre seul est retiré, tout de suite. */
+    data class ActiveFilterRemoved(val filter: ActiveFilter) : MapIntent
+
+    /** « Supprimer les filtres » (aucun résultat) : tous les filtres sont retirés d'un coup. */
+    data object AllFiltersCleared : MapIntent
 }
 
 /**

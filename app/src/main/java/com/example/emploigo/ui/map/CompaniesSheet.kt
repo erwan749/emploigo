@@ -64,6 +64,7 @@ import com.example.emploigo.R
 import com.example.emploigo.data.LoadFailure
 import com.example.emploigo.data.model.EstablishmentSummary
 import com.example.emploigo.ui.components.EstablishmentRow
+import com.example.emploigo.ui.components.FilterCountButton
 import com.example.emploigo.ui.establishment.haversineMeters
 import com.example.emploigo.ui.theme.AppTheme
 import com.example.emploigo.ui.theme.EmploiGoTheme
@@ -96,9 +97,10 @@ private const val PREFETCH_ROWS = 5
  * Le volet occupe toute la place qu'on lui donne (entre l'en-tête et la barre du bas) et glisse
  * dedans ; hors du volet, les gestes vont à la carte.
  *
- * Le bouton « Filtres » de la maquette n'est pas encore là : il viendra avec les filtres (US #33).
+ * Le bouton « Filtres · N » ouvre l'écran 14 (US #33).
  *
  * @param count nombre d'entreprises de la zone visible.
+ * @param filterCount nombre de filtres actifs (0 : aucun).
  * @param userPosition position du jeune s'il l'a partagée (distance de chaque ligne), sinon null.
  */
 @Composable
@@ -109,6 +111,7 @@ fun CompaniesSheet(
     userPosition: Position?,
     onIntent: (MapIntent) -> Unit,
     modifier: Modifier = Modifier,
+    filterCount: Int = 0,
 ) {
     val colors = EmploiGoTheme.colors
     val scope = rememberCoroutineScope()
@@ -179,7 +182,7 @@ fun CompaniesSheet(
                 .nestedScroll(nestedScroll)
                 .anchoredDraggable(sheet, Orientation.Vertical, flingBehavior = fling),
         ) {
-            SheetHeader(list.position, count) {
+            SheetHeader(list.position, count, filterCount, onFilters = { onIntent(MapIntent.FiltersClicked) }) {
                 // Toucher la poignée : replié → mi-hauteur → complet → replié.
                 val next = when (sheet.settledValue) {
                     SheetPosition.COLLAPSED -> SheetPosition.HALF
@@ -204,7 +207,7 @@ fun CompaniesSheet(
                         onFavoriteClick = { onIntent(MapIntent.ListFavoriteToggled(item.siret)) },
                     )
                 }
-                item(key = "footer") { ListFooter(list, onIntent) }
+                item(key = "footer") { ListFooter(list, filtered = filterCount > 0, onIntent) }
             }
         }
     }
@@ -265,7 +268,7 @@ private fun zoneKey(box: org.maplibre.spatialk.geojson.BoundingBox): String =
 
 /** Poignée et titre ; on les touche pour changer de hauteur (le glissement passe par le volet). */
 @Composable
-private fun SheetHeader(position: SheetPosition, count: Int, onToggle: () -> Unit) {
+private fun SheetHeader(position: SheetPosition, count: Int, filterCount: Int, onFilters: () -> Unit, onToggle: () -> Unit) {
     val colors = EmploiGoTheme.colors
     val label = stringResource(if (position == SheetPosition.FULL) R.string.companies_collapse else R.string.companies_expand)
     Column(Modifier.fillMaxWidth().clickable(onClickLabel = label, onClick = onToggle)) {
@@ -285,15 +288,19 @@ private fun SheetHeader(position: SheetPosition, count: Int, onToggle: () -> Uni
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
+            FilterCountButton(count = filterCount, onClick = onFilters)
         }
     }
 }
 
-/** Sous la liste : chargement, erreur avec « Réessayer », ou zone vide. */
+/**
+ * Sous la liste : chargement, erreur avec « Réessayer », ou zone vide. Avec des filtres, une liste
+ * vide propose de les supprimer.
+ */
 @Composable
-private fun ListFooter(list: CompanyList, onIntent: (MapIntent) -> Unit) {
+private fun ListFooter(list: CompanyList, filtered: Boolean, onIntent: (MapIntent) -> Unit) {
     val colors = EmploiGoTheme.colors
     Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
         when {
@@ -302,6 +309,19 @@ private fun ListFooter(list: CompanyList, onIntent: (MapIntent) -> Unit) {
                 Text(stringResource(failureMessage(list.failure)), color = colors.text, fontFamily = Inter, fontSize = 14.sp, textAlign = TextAlign.Center)
                 TextButton(onClick = { onIntent(MapIntent.ListRetry) }) {
                     Text(stringResource(R.string.map_retry), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            list.items.isEmpty() && list.page >= 0 && filtered -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    stringResource(R.string.filters_no_result),
+                    color = colors.text,
+                    fontFamily = Inter,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                TextButton(onClick = { onIntent(MapIntent.AllFiltersCleared) }) {
+                    Text(stringResource(R.string.filters_clear_all), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
                 }
             }
             list.items.isEmpty() && list.page >= 0 -> Text(
@@ -339,6 +359,7 @@ private fun CompaniesSheetPreview() {
         CompaniesSheet(
             list = CompanyList(position = SheetPosition.FULL, items = items, total = 3, page = 0),
             count = 3,
+            filterCount = 2,
             favorites = setOf("1"),
             userPosition = Position(longitude = 5.041, latitude = 47.322),
             onIntent = {},
