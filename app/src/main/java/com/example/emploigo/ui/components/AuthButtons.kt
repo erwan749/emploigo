@@ -37,6 +37,7 @@ private val ButtonShape = RoundedCornerShape(16.dp)
 /**
  * Bouton principal (« Se connecter → », « Continuer → »…) : 52 dp, couleur `primary`.
  * Désactivé : même bouton à 40 % d'opacité. [loading] affiche une roue et bloque le double envoi.
+ * [trailing] se place après le texte (ex. l'icône « lien externe » de « Contacter l'entreprise »).
  */
 @Composable
 fun PrimaryButton(
@@ -45,6 +46,7 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = EmploiGoTheme.colors
     Button(
@@ -60,7 +62,10 @@ fun PrimaryButton(
         modifier = modifier.fillMaxWidth().height(52.dp),
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = colors.onPrimary, strokeWidth = 2.dp)
-        else Text(text, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            trailing?.invoke()
+        }
     }
 }
 

@@ -1,0 +1,85 @@
+package com.example.emploigo.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.emploigo.R
+import com.example.emploigo.ui.theme.AppTheme
+import com.example.emploigo.ui.theme.EmploiGoTheme
+import com.example.emploigo.ui.theme.Inter
+
+/**
+ * « Barre de navigation » de la maquette : barre basse de l'écran carte, toujours visible sous le
+ * volet « Entreprises ». Chaque onglet ouvre un écran par-dessus la carte (avec une flèche retour).
+ *
+ * Un onglet sans action (null) est affiché estompé et ne réagit pas : Recherche et Paramètres
+ * n'existent pas encore.
+ */
+@Composable
+fun MapBottomBar(
+    onLogbook: (() -> Unit)?,
+    onSearch: (() -> Unit)?,
+    onSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = EmploiGoTheme.colors
+    Column(modifier.fillMaxWidth().background(colors.bg).navigationBarsPadding()) {
+        HorizontalDivider(thickness = 1.dp, color = colors.textSecondary.copy(alpha = 0.2f))
+        Row(Modifier.fillMaxWidth().height(70.dp).padding(top = 10.dp), verticalAlignment = Alignment.Top) {
+            Tab(Icons.Outlined.Book, stringResource(R.string.nav_logbook), onLogbook)
+            Tab(Icons.Outlined.Search, stringResource(R.string.nav_search), onSearch)
+            Tab(Icons.Outlined.Settings, stringResource(R.string.nav_settings), onSettings)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Tab(icon: ImageVector, label: String, onClick: (() -> Unit)?) {
+    val colors = EmploiGoTheme.colors
+    val base = Modifier.weight(1f)
+    val clickable = if (onClick != null) {
+        base.clickable(role = Role.Tab, onClick = onClick)
+    } else {
+        base.alpha(0.4f).semantics { disabled() }
+    }
+    Column(clickable.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(22.dp))
+        Text(label, color = colors.textSecondary, fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+    }
+}
+
+@Preview(widthDp = 393)
+@Composable
+private fun MapBottomBarPreview() {
+    EmploiGoTheme(appTheme = AppTheme.V2_SOMBRE) {
+        MapBottomBar(onLogbook = {}, onSearch = null, onSettings = null)
+    }
+}
