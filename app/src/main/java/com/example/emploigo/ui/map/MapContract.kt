@@ -1,5 +1,6 @@
 package com.example.emploigo.ui.map
 
+import com.example.emploigo.data.LoadFailure
 import com.example.emploigo.data.model.EstablishmentPoint
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
@@ -19,10 +20,38 @@ const val MIN_ZOOM = 5.0
 /** Zoom maximum autorisé : niveau de la rue. */
 const val MAX_ZOOM = 18.0
 
-const val LABEL_MIN_ZOOM = 14.5
+/**
+ * Zoom à partir duquel les entreprises ont une étiquette (maquette 10 bis « zoom fort ») :
+ * juste après la fin du regroupement, quand chaque entreprise est seule.
+ */
+const val LABEL_MIN_ZOOM = 16.5
 
-/** Nombre maximal d'étiquettes affichées en même temps. */
+/** Nombre maximal d'étiquettes affichées en même temps (les plus proches du centre de l'écran). */
 const val MAX_LABELS = 8
+
+/**
+ * Dernier zoom où les entreprises proches sont regroupées : au-delà (dès 17, niveau de la rue),
+ * chaque entreprise est seule. Le centre de Dijon est trop dense pour arrêter plus tôt.
+ */
+const val CLUSTER_MAX_ZOOM = 16
+
+/** Distance (en dp) sous laquelle deux entreprises sont regroupées. */
+const val CLUSTER_RADIUS = 50
+
+/** Zoom appliqué quand on touche une entreprise seule (pour la voir de près). */
+const val ESTABLISHMENT_ZOOM = 16.0
+
+/** Ce qui n'a pas pu être chargé. Une zone sans entreprise n'est jamais une erreur. */
+enum class MapErrorSource {
+    /** Le fond de carte (style et tuiles OpenFreeMap). */
+    BASEMAP,
+
+    /** Les entreprises (appel à l'API). */
+    COMPANIES,
+}
+
+/** Erreur affichée à l'utilisateur : quoi, et pourquoi (pour un message adapté). */
+data class MapError(val source: MapErrorSource, val failure: LoadFailure)
 
 /**
  * État de l'écran carte, exposé par le `MapViewModel`.
@@ -44,9 +73,33 @@ data class MapUiState(
     val hasLocationPermission: Boolean = false,
     val points: List<EstablishmentPoint> = emptyList(),
     val isLoading: Boolean = false,
-    val loadError: Boolean = false,
     val labels: List<MapLabel> = emptyList(),
+    /** Échec du fond de carte signalé par MapLibre. */
+    val basemapFailed: Boolean = false,
+    /** Échec du dernier chargement des entreprises, ou `null`. Les points déjà reçus restent affichés. */
+    val companiesFailure: LoadFailure? = null,
+    /** Vrai si l'appareil a internet ; sert à recharger tout seul au retour de la connexion. */
+    val isOnline: Boolean = true,
+    /** Numéro de tentative du fond de carte : le changer force MapLibre à recharger le style. */
+    val basemapAttempt: Int = 0,
+    /** Entreprise touchée sur la carte (son aperçu s'ouvrira dessus), ou `null`. */
+    val selectedSiret: String? = null,
 ) {
+    /**
+     * L'erreur à afficher, ou `null`. Le fond de carte passe en premier : sans lui, les points
+     * n'ont pas de sens. Sans connexion, le message parle de la connexion dans les deux cas.
+     */
+    val error: MapError?
+        get() = when {
+            basemapFailed -> MapError(
+                MapErrorSource.BASEMAP,
+                if (isOnline) LoadFailure.SERVER else LoadFailure.OFFLINE,
+            )
+            !isOnline -> MapError(MapErrorSource.COMPANIES, LoadFailure.OFFLINE)
+            companiesFailure != null -> MapError(MapErrorSource.COMPANIES, companiesFailure)
+            else -> null
+        }
+
     /**
      * Vrai si la carte est inclinée (vue 3D).
      *
@@ -112,6 +165,26 @@ sealed interface MapIntent {
      * @property granted vrai si l'utilisateur a accordé la permission (précise ou approximative).
      */
     data class LocationPermissionResult(val granted: Boolean) : MapIntent
+
+    /**
+     * Tap sur un groupe d'entreprises.
+     *
+     * @property center position du groupe.
+     * @property expansionZoom zoom où le groupe se sépare (calculé par MapLibre), ou `null` si inconnu.
+     */
+    data class ClusterTapped(val center: Position, val expansionZoom: Double?) : MapIntent
+
+    /** Tap sur une entreprise seule. */
+    data class EstablishmentTapped(val siret: String, val position: Position) : MapIntent
+
+    /** MapLibre signale que le fond de carte a échoué (`true`) ou s'est chargé (`false`). */
+    data class BasemapStatusChanged(val failed: Boolean) : MapIntent
+
+    /** Tap sur « Réessayer » du message d'erreur. */
+    data object Retry : MapIntent
+
+    /** La connexion internet de l'appareil a changé. */
+    data class ConnectivityChanged(val online: Boolean) : MapIntent
 }
 
 /**

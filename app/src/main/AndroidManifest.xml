@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!--Demande les permission pour utiliser la carte(localisation optionelle et internet ) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Savoir quand la connexion revient pour recharger la carte toute seule -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
 

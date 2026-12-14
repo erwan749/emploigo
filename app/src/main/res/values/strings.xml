@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">EmploiGo</string>
+
+    <!-- Carte : contrôles -->
+    <string name="map_recenter">Recentrer sur ma position</string>
+    <string name="map_zoom_in">Zoomer</string>
+    <string name="map_zoom_out">Dézoomer</string>
+    <string name="map_toggle_3d">Passer en vue 3D</string>
+    <string name="map_toggle_2d">Passer en vue 2D</string>
+
+    <!-- Carte : erreurs (ton simple et bienveillant, tutoiement comme dans l'app) -->
+    <string name="map_retry">Réessayer</string>
+    <string name="map_error_offline_title">Pas de connexion</string>
+    <string name="map_error_offline_message">La carte se rechargera toute seule dès que tu seras de nouveau en ligne.</string>
+    <string name="map_error_basemap_title">La carte n\'a pas pu s\'afficher</string>
+    <string name="map_error_basemap_message">Le fond de carte ne répond pas pour le moment. Tu peux réessayer dans un instant.</string>
+    <string name="map_error_companies_title">Entreprises indisponibles</string>
+    <string name="map_error_companies_message">On n\'a pas pu charger les entreprises de cette zone. Réessaie dans un instant.</string>
+    <string name="map_error_timeout_message">Le serveur met trop de temps à répondre. Réessaie dans un instant.</string>
 </resources>

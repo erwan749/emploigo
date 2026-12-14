@@ -1,54 +1,100 @@
 package com.example.emploigo.ui.map
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.material3.Text
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.example.emploigo.ui.theme.AppTheme
-import com.example.emploigo.ui.theme.EmploiGoTheme
-import org.maplibre.compose.map.MaplibreMap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.ViewInAr
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.emploigo.R
+import com.example.emploigo.data.LoadFailure
+import com.example.emploigo.data.internetAvailability
 import com.example.emploigo.ui.components.EmploiGoHeader
+import com.example.emploigo.ui.components.ErrorBanner
+import com.example.emploigo.ui.components.MapControlButton
+import com.example.emploigo.ui.theme.AppTheme
+import com.example.emploigo.ui.theme.EmploiGoTheme
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expressions.dsl.asNumber
+import org.maplibre.compose.expressions.dsl.asString
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.dsl.feature
+import org.maplibre.compose.expressions.dsl.format
 import org.maplibre.compose.expressions.dsl.nil
+import org.maplibre.compose.expressions.dsl.not
+import org.maplibre.compose.expressions.dsl.and
+import org.maplibre.compose.expressions.dsl.span
+import org.maplibre.compose.expressions.dsl.step
+import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.FillExtrusionLayer
 import org.maplibre.compose.layers.LocationIndicatorLayer
+import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.location.LocationPermission
 import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.map.MapState
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.VectorTileSource
 import org.maplibre.compose.sources.getBaseSource
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.spatialk.geojson.Feature
+import org.maplibre.spatialk.geojson.Geometry
+import org.maplibre.spatialk.geojson.Point
+
+/** Police du compteur des groupes : la seule présente dans les glyphes de « fiord » ET de « liberty ». */
+private val CLUSTER_FONT = listOf("Noto Sans Regular")
+
+/** Rayon et contour d'un point d'entreprise (maquette « Marqueur - point » : 14 px, contour 2 px). */
+private val DOT_RADIUS = 7.dp
+private val DOT_STROKE = 2.dp
 
 @OptIn(FlowPreview::class)
 @Composable
@@ -56,28 +102,36 @@ fun MapScreen(
     appTheme: AppTheme,
     onThemeChange: (AppTheme) -> Unit,
     onLogoutClick: () -> Unit,
-    viewModel: MapViewModel = viewModel(),)
-{
+    viewModel: MapViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsState()
+    val palette = appTheme.palette
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
-    val radiusDot = const(7.dp)
-    val strokeDot = Color(0xFFFAFBF3)
-    val strokeWidthDot = const(2.dp)
-    
-    val themeMap = if (appTheme.palette.isDark) "fiord" else "liberty"
-    val mapBlackTheme = "https://tiles.openfreemap.org/styles/$themeMap"
+    // Contour crème des points : #FAFBF3 en V2, blanc en Mission Locale (maquette).
+    val dotStroke = if (appTheme == AppTheme.V2_SOMBRE || appTheme == AppTheme.V2_CLAIR) Color(0xFFFAFBF3) else Color.White
+    val groupColors = listOf(palette.company1, palette.company2, palette.company3, palette.company4)
 
-    val camera = CameraPosition(center = DIJON, zoom = DIJON_ZOOM, pitch = 0.0 )
+    // Changer l'URL (paramètre retry) force MapLibre à recharger le style après un échec.
+    val themeMap = if (palette.isDark) "fiord" else "liberty"
+    val styleUrl = "https://tiles.openfreemap.org/styles/$themeMap" +
+        if (state.basemapAttempt > 0) "?retry=${state.basemapAttempt}" else ""
 
     val locationState = rememberLocationState()
     val permissionGranted = locationState.permission is LocationPermission.Granted
 
+    val data = remember(state.points) { toFeatureCollection(state.points) }
+
+    // Le contenu de la carte est déclaré pendant la création de `dynamic` : il le retrouve ici.
+    val mapRef = remember { mutableStateOf<MapState?>(null) }
+
     val dynamic = rememberMapState(
-        baseStyle = BaseStyle.Uri(mapBlackTheme),
-        initialCameraPosition = camera,
+        baseStyle = BaseStyle.Uri(styleUrl),
+        initialCameraPosition = CameraPosition(center = DIJON, zoom = DIJON_ZOOM, pitch = 0.0),
     ) {
         // 3D uniquement pour fiord : liberty a déjà sa propre couche "building-3d"
-        if (appTheme.palette.isDark) {
+        if (palette.isDark) {
             getBaseSource<VectorTileSource>(id = "openmaptiles")?.let { tiles ->
                 Anchor.Above("building") {
                     FillExtrusionLayer(
@@ -95,56 +149,83 @@ fun MapScreen(
             }
         }
 
-        val data = remember(state.points) {toFeatureCollection(state.points)}
-        val entreprise = rememberGeoJsonSource(GeoJsonData.Features(data))
+        // Regroupement fait par MapLibre, sur les entreprises déjà reçues pour la zone visible.
+        val companies = rememberGeoJsonSource(GeoJsonData.Features(data)) {
+            cluster = true
+            clusterRadius = CLUSTER_RADIUS
+            clusterMaxZoom = CLUSTER_MAX_ZOOM
+        }
+        val isCluster = feature.has(PROP_POINT_COUNT)
+        val pointCount = feature[PROP_POINT_COUNT].asNumber(const(0f))
 
+        // Groupes : disque plein, halo translucide (comme le halo de position), taille selon le nombre.
         CircleLayer(
-            id = "entreprise-0",
-            source = entreprise,
-            filter = feature["group"].asNumber(const(-1f)) eq const(0f),
-            color = const(appTheme.palette.company1),
-            radius = radiusDot,
-            strokeColor = const(strokeDot),
-            strokeWidth = strokeWidthDot
+            id = "entreprise-clusters",
+            source = companies,
+            filter = isCluster,
+            color = const(palette.surfaceInverse),
+            radius = step(
+                pointCount,
+                const(16.dp),
+                10 to const(19.dp),
+                50 to const(22.dp),
+                200 to const(26.dp),
+            ),
+            strokeColor = const(palette.surfaceInverse.copy(alpha = 0.35f)),
+            strokeWidth = const(6.dp),
+            onClick = { features ->
+                val tapped = features.firstOrNull() ?: return@CircleLayer ClickResult.Pass
+                val center = (tapped.geometry as? Point)?.coordinates ?: return@CircleLayer ClickResult.Pass
+                scope.launch {
+                    // Zoom où le groupe se sépare ; null si la source a changé entre-temps.
+                    val zoom = runCatching {
+                        mapRef.value?.style?.sources?.get(companies)?.getClusterExpansionZoom(tapped)
+                    }.getOrNull()
+                    viewModel.onIntent(MapIntent.ClusterTapped(center, zoom))
+                }
+                ClickResult.Consume
+            },
         )
-        CircleLayer(
-            id = "entreprise-1",
-            source = entreprise,
-            filter = feature["group"].asNumber(const(-1f)) eq const(1f),
-            color = const(appTheme.palette.company2),
-            radius = radiusDot,
-            strokeColor = const(strokeDot),
-            strokeWidth = strokeWidthDot
+        SymbolLayer(
+            id = "entreprise-cluster-count",
+            source = companies,
+            filter = isCluster,
+            textField = format(span(feature[PROP_POINT_COUNT_ABBREVIATED].asString(const("")))),
+            textFont = const(CLUSTER_FONT),
+            textSize = const(13.sp),
+            textColor = const(palette.textInverse),
+            textAllowOverlap = const(true),
+            textIgnorePlacement = const(true),
         )
 
-        CircleLayer(
-            id = "entreprise-2",
-            source = entreprise,
-            filter = feature["group"].asNumber(const(-1f)) eq const(2f),
-            color = const(appTheme.palette.company3),
-            radius = radiusDot,
-            strokeColor = const(strokeDot),
-            strokeWidth = strokeWidthDot
-        )
-
-        CircleLayer(
-            id = "entreprise-3",
-            source = entreprise,
-            filter = feature["group"].asNumber(const(-1f)) eq const(3f),
-            color = const(appTheme.palette.company4),
-            radius = radiusDot,
-            strokeColor = const(strokeDot),
-            strokeWidth = strokeWidthDot
-        )
+        // Entreprises seules : une couche par groupe de couleur.
+        groupColors.forEachIndexed { group, color ->
+            CircleLayer(
+                id = "entreprise-$group",
+                source = companies,
+                filter = !isCluster and (feature[PROP_GROUP].asNumber(const(-1f)) eq const(group.toFloat())),
+                color = const(color),
+                radius = const(DOT_RADIUS),
+                strokeColor = const(dotStroke),
+                strokeWidth = const(DOT_STROKE),
+                onClick = { features -> onEstablishmentClick(features, viewModel) },
+            )
+        }
 
         if (permissionGranted) {
             LocationIndicatorLayer(id = "user", locationState = locationState)
         }
     }
 
-    LaunchedEffect(dynamic){
-        viewModel.effects.collect(){ effect ->
-            when(effect){
+    SideEffect { mapRef.value = dynamic }
+
+    LaunchedEffect(dynamic) {
+        viewModel.effects.collect { effect ->
+            // Chaque effet dans sa propre coroutine : un geste sur la carte annule l'animation en
+            // cours (CancellationException) ; sans ça, l'annulation arrêtait cette boucle et plus
+            // aucun bouton (zoom, recentrer, 3D) ne répondait.
+            launch {
+            when (effect) {
                 is MapEffect.ZoomTo ->
                     dynamic.animateCamera(CameraUpdate(zoom = effect.zoom))
                 is MapEffect.PitchTo ->
@@ -170,7 +251,35 @@ fun MapScreen(
                     )
                 }
             }
+            }
+        }
+    }
 
+    // Fond de carte : MapLibre dit s'il a échoué (hors-ligne, serveur de tuiles en panne…).
+    LaunchedEffect(dynamic) {
+        snapshotFlow { dynamic.style.loadState }
+            .mapNotNull { load ->
+                when (load) {
+                    is StyleLoadState.Failed -> true
+                    StyleLoadState.Ready -> false
+                    else -> null // en cours : on attend la fin
+                }
+            }
+            .distinctUntilChanged()
+            .collect { failed -> viewModel.onIntent(MapIntent.BasemapStatusChanged(failed)) }
+    }
+
+    // Chaque chargement du style (démarrage, changement de thème, « Réessayer ») remet les
+    // icônes de lieux du fond de carte : on les masque à nouveau à chaque fois.
+    LaunchedEffect(dynamic) {
+        snapshotFlow { dynamic.style.loadState }
+            .collectLatest { load -> if (load == StyleLoadState.Ready) hideBasemapPoi(dynamic) }
+    }
+
+    // Connexion de l'appareil : son retour relance le chargement sans action de l'utilisateur.
+    LaunchedEffect(context) {
+        context.internetAvailability().collect { online ->
+            viewModel.onIntent(MapIntent.ConnectivityChanged(online))
         }
     }
 
@@ -195,20 +304,34 @@ fun MapScreen(
             .filterNotNull()
             .debounce(300)
             .collect { viewport ->
-                val curent = dynamic.cameraPosition
+                val current = dynamic.cameraPosition
                 viewModel.onIntent(
                     MapIntent.CameraChanged(
-                        center = curent.center,
-                        zoom = curent.zoom,
-                        pitch = curent.pitch,
+                        center = current.center,
+                        zoom = current.zoom,
+                        pitch = current.pitch,
                         bounds = viewport.visibleBounds.toBoundingBox(),
                     )
                 )
             }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        MaplibreMap(modifier = Modifier.fillMaxSize(), state = dynamic)
+    // Fond uni sous la carte : si le style ne charge pas, l'écran reste aux couleurs du thème.
+    Box(modifier = Modifier.fillMaxSize().background(palette.bg)) {
+        // Sans les ornements de MapLibre (boussole, logo, bouton « i ») : l'app a ses propres contrôles.
+        MaplibreMap(modifier = Modifier.fillMaxSize(), state = dynamic, overlay = {})
+
+        // Mention obligatoire des données (licence ODbL d'OpenStreetMap, conditions d'OpenFreeMap).
+        Text(
+            text = "© OpenFreeMap · OpenMapTiles · OpenStreetMap",
+            color = palette.textSecondary.copy(alpha = 0.45f),
+            fontSize = 7.sp,
+            lineHeight = 7.sp,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(start = 6.dp, bottom = 2.dp),
+        )
 
         val viewport = dynamic.viewport
         if (viewport != null && state.labels.isNotEmpty()) {
@@ -219,25 +342,37 @@ fun MapScreen(
             )
         }
 
-        EmploiGoHeader(
-            appTheme = appTheme,
-            onThemeChange = onThemeChange,
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
+        Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+            EmploiGoHeader(appTheme = appTheme, onThemeChange = onThemeChange)
+            state.error?.let { error ->
+                MapErrorMessage(
+                    error = error,
+                    appTheme = appTheme,
+                    onRetry = { viewModel.onIntent(MapIntent.Retry) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = 16.dp, bottom = 120.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(end = 12.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.Recenter) }, shape = CircleShape) { Text("⌖") }
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.ZoomIn) }, shape = CircleShape) { Text("+") }
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.ZoomOut) }, shape = CircleShape) { Text("−") }
-            SmallFloatingActionButton(onClick = { viewModel.onIntent(MapIntent.Toggle3D) }, shape = CircleShape) {
-                Text(if (state.is3D) "2D" else "3D")
-            }
+            MapControlButton(Icons.Outlined.MyLocation, stringResource(R.string.map_recenter), appTheme,
+                onClick = { viewModel.onIntent(MapIntent.Recenter) })
+            MapControlButton(Icons.Outlined.Add, stringResource(R.string.map_zoom_in), appTheme,
+                onClick = { viewModel.onIntent(MapIntent.ZoomIn) })
+            MapControlButton(Icons.Outlined.Remove, stringResource(R.string.map_zoom_out), appTheme,
+                onClick = { viewModel.onIntent(MapIntent.ZoomOut) })
+            MapControlButton(
+                icon = if (state.is3D) Icons.Outlined.Map else Icons.Outlined.ViewInAr,
+                contentDescription = stringResource(if (state.is3D) R.string.map_toggle_2d else R.string.map_toggle_3d),
+                appTheme = appTheme,
+                onClick = { viewModel.onIntent(MapIntent.Toggle3D) },
+            )
         }
 
         Button(
@@ -252,10 +387,82 @@ fun MapScreen(
     }
 }
 
+/**
+ * Couches d'icônes de commerces et lieux du style « liberty » (fiord n'en a pas) : elles doublent
+ * nos points d'entreprise. Les arrêts de transport (« poi_transit ») sont masqués aussi : seuls
+ * nos repères restent sur la carte.
+ */
+private val BASEMAP_POI_LAYERS = listOf("poi_r1", "poi_r7", "poi_r20", "poi_transit")
+
+/**
+ * Masque les icônes de lieux du fond de carte ; à refaire après chaque chargement du style.
+ * Les couches peuvent être publiées un peu après l'état « prêt » : on réessaie quelques fois.
+ */
+private suspend fun hideBasemapPoi(map: MapState) {
+    val remaining = BASEMAP_POI_LAYERS.toMutableSet()
+    repeat(10) {
+        remaining.removeAll { id ->
+            val layer = map.style.layers[id]?.asMutable ?: return@removeAll false
+            layer.setLayoutProperty("visibility", JsonPrimitive("none"))
+            true
+        }
+        // Style sombre (fiord) : ces couches n'existent pas, on s'arrête après 10 essais (2 s).
+        if (remaining.isEmpty()) return
+        delay(200)
+    }
+}
+
+/** Tap sur une entreprise seule : envoie son SIRET et sa position au ViewModel. */
+private fun onEstablishmentClick(
+    features: List<Feature<Geometry, JsonObject?>>,
+    viewModel: MapViewModel,
+): ClickResult {
+    val tapped = features.firstOrNull() ?: return ClickResult.Pass
+    val siret = tapped.properties?.get(PROP_SIRET)?.jsonPrimitive?.content ?: return ClickResult.Pass
+    val position = (tapped.geometry as? Point)?.coordinates ?: return ClickResult.Pass
+    viewModel.onIntent(MapIntent.EstablishmentTapped(siret, position))
+    return ClickResult.Consume
+}
+
+/** Message d'erreur de la carte, choisi selon ce qui a échoué et pourquoi. */
+@Composable
+private fun MapErrorMessage(
+    error: MapError,
+    appTheme: AppTheme,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val offline = error.failure == LoadFailure.OFFLINE
+    val title = stringResource(
+        when {
+            offline -> R.string.map_error_offline_title
+            error.source == MapErrorSource.BASEMAP -> R.string.map_error_basemap_title
+            else -> R.string.map_error_companies_title
+        }
+    )
+    val message = stringResource(
+        when {
+            offline -> R.string.map_error_offline_message
+            error.source == MapErrorSource.BASEMAP -> R.string.map_error_basemap_message
+            error.failure == LoadFailure.TIMEOUT -> R.string.map_error_timeout_message
+            else -> R.string.map_error_companies_message
+        }
+    )
+    ErrorBanner(
+        title = title,
+        message = message,
+        appTheme = appTheme,
+        icon = if (offline) Icons.Outlined.CloudOff else Icons.Outlined.ErrorOutline,
+        actionLabel = stringResource(R.string.map_retry),
+        onAction = onRetry,
+        modifier = modifier,
+    )
+}
+
 @Preview
 @Composable
 private fun MapScreenPreview() {
-    EmploiGoTheme{
+    EmploiGoTheme {
         MapScreen(
             appTheme = AppTheme.ML_SOMBRE,
             onThemeChange = {},

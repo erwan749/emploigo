@@ -3,30 +3,33 @@ package com.example.emploigo.ui.map
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.emploigo.data.EstablishmentRepository
+import com.example.emploigo.data.model.EstablishmentName
+import com.example.emploigo.data.model.EstablishmentPoint
+import com.example.emploigo.data.toLoadFailure
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.example.emploigo.data.model.EstablishmentName
-import com.example.emploigo.data.model.EstablishmentPoint
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * ViewModel de l'écran carte (architecture MVVI).
+ * ViewModel de l'écran carte (architecture MVI).
  *
  * - La vue lit l'état via [state] et envoie ses actions via [onIntent].
  * - Les ordres ponctuels pour la caméra sortent par [effects] : la vue possède le
  *   `MapState` et exécute elle-même les animations.
  *
- * Ne dépend d'aucun objet d'interface MapLibre.
+ * Ne dépend d'aucun objet d'interface MapLibre ni d'Android : la connexion et l'état du fond de
+ * carte arrivent par des intents.
  */
 class MapViewModel(private val repository: EstablishmentRepository = EstablishmentRepository()) : ViewModel() {
 
@@ -36,8 +39,6 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
     val state: StateFlow<MapUiState> = _state.asStateFlow()
 
     private val _effects = Channel<MapEffect>(Channel.BUFFERED)
-    /** Noms déjà reçus, par SIRET : évite de les redemander à chaque déplacement de la carte. */
-    private val names = mutableMapOf<String, EstablishmentName>()
 
     /**
      * Effets à exécuter une seule fois par la vue (zoom, inclinaison, déplacement).
@@ -45,6 +46,12 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
      * rotation d'écran.
      */
     val effects: Flow<MapEffect> = _effects.receiveAsFlow()
+
+    /** Noms déjà reçus, par SIRET : évite de les redemander à chaque déplacement de la carte. */
+    private val names = mutableMapOf<String, EstablishmentName>()
+
+    /** Incrémenté pour relancer le chargement des entreprises sur la même zone (« Réessayer »). */
+    private val reloadToken = MutableStateFlow(0)
 
     /**
      * Point d'entrée unique : traite une action de la vue.
@@ -82,7 +89,42 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
             MapIntent.Toggle3D -> send(
                 MapEffect.PitchTo(if (_state.value.is3D) 0.0 else PITCH_3D)
             )
+
+            is MapIntent.ClusterTapped -> {
+                val current = _state.value
+                // Au moins un cran de zoom, même si MapLibre ne donne pas le zoom de séparation.
+                val target = maxOf(intent.expansionZoom ?: 0.0, current.zoom + 1.0)
+                    .coerceIn(MIN_ZOOM, MAX_ZOOM)
+                send(MapEffect.GoTo(intent.center, target, current.pitch))
+            }
+
+            is MapIntent.EstablishmentTapped -> {
+                val current = _state.value
+                _state.update { it.copy(selectedSiret = intent.siret) }
+                send(MapEffect.GoTo(intent.position, maxOf(current.zoom, ESTABLISHMENT_ZOOM), current.pitch))
+            }
+
+            is MapIntent.BasemapStatusChanged ->
+                _state.update { it.copy(basemapFailed = intent.failed) }
+
+            MapIntent.Retry -> retry()
+
+            is MapIntent.ConnectivityChanged -> {
+                val wasOffline = !_state.value.isOnline
+                _state.update { it.copy(isOnline = intent.online) }
+                // Retour de la connexion : on recharge ce qui a échoué, sans action de l'utilisateur.
+                if (intent.online && wasOffline) retry()
+            }
         }
+    }
+
+    /** Relance ce qui a échoué : le fond de carte (nouvelle tentative) et/ou les entreprises. */
+    private fun retry() {
+        val current = _state.value
+        if (current.basemapFailed) {
+            _state.update { it.copy(basemapFailed = false, basemapAttempt = it.basemapAttempt + 1) }
+        }
+        if (current.companiesFailure != null || current.points.isEmpty()) reloadToken.update { it + 1 }
     }
 
     /**
@@ -122,25 +164,39 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
 
     init {
         viewModelScope.launch {
-            _state.map { it.visibleBounds }
-                .filterNotNull()
-                .distinctUntilChanged()
+            // Nouvelle zone visible, ou « Réessayer » : on (re)charge les points de la zone.
+            combine(
+                _state.map { it.visibleBounds }.filterNotNull().distinctUntilChanged(),
+                reloadToken,
+            ) { bounds, _ -> bounds }
                 .collectLatest { bounds ->
-                    _state.update { it.copy(isLoading = true,
-                        loadError = false) }
-                    repository.points(bounds).onSuccess { list ->
-                        _state.update { it.copy(points = list,
-                            isLoading = false) }
-                    }.onFailure {
-                        _state.update { it.copy(loadError = true,
-                            isLoading = false) }
-                    }
+                    _state.update { it.copy(isLoading = true) }
+                    repository.points(bounds)
+                        .onSuccess { list ->
+                            // Une liste vide est une zone sans entreprise : jamais une erreur.
+                            _state.update { it.copy(points = list, isLoading = false, companiesFailure = null) }
+                        }
+                        .onFailure { e ->
+                            // Les points déjà affichés restent : la carte reste utilisable.
+                            _state.update { it.copy(isLoading = false, companiesFailure = e.toLoadFailure()) }
+                        }
                 }
         }
         viewModelScope.launch {
-            _state.map { if (it.zoom >= LABEL_MIN_ZOOM) it.points else emptyList() }
+            // Les entreprises les plus proches du centre de l'écran, là où le jeune regarde.
+            _state.map { s ->
+                if (s.zoom < LABEL_MIN_ZOOM) emptyList()
+                else s.points.sortedBy { p -> distance2(p, s.center) }.take(MAX_LABELS)
+            }
                 .distinctUntilChanged()
                 .collectLatest { candidates -> updateLabels(candidates) }
         }
+    }
+
+    /** Carré d'une distance approchée (longitude corrigée par la latitude) : suffit pour trier. */
+    private fun distance2(p: EstablishmentPoint, center: Position): Double {
+        val dx = (p.longitude - center.longitude) * kotlin.math.cos(Math.toRadians(center.latitude))
+        val dy = p.latitude - center.latitude
+        return dx * dx + dy * dy
     }
 }
