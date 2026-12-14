@@ -1,6 +1,7 @@
 package com.example.emploigo.data.auth
 
 import com.example.emploigo.data.remote.client
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -8,8 +9,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 
-/** Appels HTTP de /api/auth. Les erreurs remontent en exceptions Ktor (expectSuccess = true). */
-class AuthApi {
+/**
+ * Appels HTTP de /api/auth. Les erreurs remontent en exceptions Ktor (expectSuccess = true).
+ * [http] : le client de l'app ; les tests passent un client simulé (MockEngine).
+ */
+class AuthApi(private val http: HttpClient = client) {
     suspend fun login(body: LoginRequest): SessionResponse = post("/api/auth/login", body).body()
 
     suspend fun signup(body: SignupRequest): RegistrationResponse = post("/api/auth/signup", body).body()
@@ -39,7 +43,7 @@ class AuthApi {
         post("/api/auth/logout", RefreshRequest(refreshToken))
     }
 
-    private suspend inline fun <reified T> post(path: String, body: T) = client.post(path) {
+    private suspend inline fun <reified T> post(path: String, body: T) = http.post(path) {
         contentType(ContentType.Application.Json)
         setBody(body)
     }

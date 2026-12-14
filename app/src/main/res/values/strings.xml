@@ -174,4 +174,8 @@
     <string name="filters_no_result">Aucune entreprise ne correspond à vos filtres</string>
     <string name="filters_no_result_message">Retire un filtre ou déplace la carte.</string>
     <string name="filters_clear_all">Supprimer les filtres</string>
+    <string name="geolocation_on">Désactiver ma géolocalisation</string>
+    <string name="geolocation_off">Activer ma géolocalisation</string>
+    <string name="geolocation_denied">Géolocalisation impossible : tu n’as pas autorisé l’accès à ta position. Tu peux l’autoriser dans les réglages du téléphone.</string>
+    <string name="geolocation_unavailable">Ta position est introuvable (signal faible ou GPS coupé). La carte reste utilisable.</string>
 </resources>
