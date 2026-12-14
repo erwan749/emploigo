@@ -51,6 +51,8 @@ fun EmploiGoTheme(
             outline = c.borderStrong,
             outlineVariant = c.border,
             scrim = c.scrim,
+            primaryContainer = c.surface,
+            onPrimaryContainer = c.text,
         )
     } else {
         lightColorScheme(
@@ -69,6 +71,8 @@ fun EmploiGoTheme(
             outline = c.borderStrong,
             outlineVariant = c.border,
             scrim = c.scrim,
+            primaryContainer = c.surface,
+            onPrimaryContainer = c.text,
         )
     }
 
