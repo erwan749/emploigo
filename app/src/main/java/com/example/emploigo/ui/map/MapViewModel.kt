@@ -71,6 +71,9 @@ class MapViewModel(
     /** Chargement de la liste en cours : annulé si on recharge une autre zone. */
     private var listJob: Job? = null
 
+    /** Le jeune a déjà touché le bouton de géolocalisation : son choix l'emporte sur l'état de départ. */
+    private var geolocationChosen = false
+
     /** Recherche de métiers en cours : annulée si le texte change (on attend la fin de la frappe). */
     private var suggestionsJob: Job? = null
 
@@ -100,20 +103,43 @@ class MapViewModel(
             MapIntent.ZoomIn -> zoomBy(+1.0)
             MapIntent.ZoomOut -> zoomBy(-1.0)
 
-            MapIntent.Recenter -> send(
-                if (_state.value.hasLocationPermission) MapEffect.CenterOnUser
-                else MapEffect.RequestLocationPermission
-            )
+            MapIntent.GeolocationToggled -> {
+                geolocationChosen = true
+                val current = _state.value
+                when {
+                    // Désactiver : le point disparaît tout de suite.
+                    current.geolocationOn -> _state.update { it.copy(geolocationOn = false) }
+                    current.hasLocationPermission -> {
+                        _state.update { it.copy(geolocationOn = true) }
+                        send(MapEffect.CenterOnUser)
+                    }
+                    // Première fois : Android demande l'autorisation ; la suite arrive par LocationPermissionResult.
+                    else -> send(MapEffect.RequestLocationPermission)
+                }
+            }
 
             is MapIntent.LocationPermissionResult -> {
-                _state.update { it.copy(hasLocationPermission = intent.granted) }
-                send(
-                    if (intent.granted) MapEffect.CenterOnUser
-                    else MapEffect.GoTo(DIJON, DIJON_ZOOM, 0.0)
+                _state.update { it.copy(hasLocationPermission = intent.granted, geolocationOn = intent.granted) }
+                if (intent.granted) {
+                    send(MapEffect.CenterOnUser)
+                } else {
+                    // Refus : la carte revient sur Dijon, le bouton reste désactivé et un message explique pourquoi.
+                    send(MapEffect.GoTo(DIJON, DIJON_ZOOM, 0.0))
+                    send(MapEffect.ShowMessage(R.string.geolocation_denied))
+                }
+            }
+
+            is MapIntent.LocationPermissionSynced -> _state.update {
+                it.copy(
+                    hasLocationPermission = intent.granted,
+                    geolocationOn = if (!intent.granted) false else if (geolocationChosen) it.geolocationOn else true,
                 )
             }
-            is MapIntent.LocationPermissionSynced ->
-                _state.update { it.copy(hasLocationPermission = intent.granted) }
+
+            MapIntent.LocationUnavailable -> {
+                // La carte continue de marcher ; le point apparaîtra dès qu'une position arrive.
+                if (_state.value.geolocationOn) send(MapEffect.ShowMessage(R.string.geolocation_unavailable))
+            }
 
             MapIntent.Toggle3D -> send(
                 MapEffect.PitchTo(if (_state.value.is3D) 0.0 else PITCH_3D)

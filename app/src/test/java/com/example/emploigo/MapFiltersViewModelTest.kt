@@ -43,7 +43,7 @@ class MapFiltersViewModelTest {
     private val baker = "Boulanger / Boulangère"
 
     /** Faux dépôt : garde les filtres reçus, renvoie les points qu'on lui donne. */
-    private class FakeSource : MapSource {
+    class FakeSource : MapSource {
         var points: List<EstablishmentPoint> = emptyList()
         val pointCalls = mutableListOf<MapFilters>()
         val pageCalls = mutableListOf<MapFilters>()

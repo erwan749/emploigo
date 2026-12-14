@@ -75,6 +75,11 @@ data class MapUiState(
     val pitch: Double = 0.0,
     val visibleBounds: BoundingBox? = null,
     val hasLocationPermission: Boolean = false,
+    /**
+     * Géolocalisation activée par le bouton basculeur (US #38) : la carte montre alors le point de
+     * position. Jamais vrai sans la permission. La position reste sur l'appareil.
+     */
+    val geolocationOn: Boolean = false,
     val points: List<EstablishmentPoint> = emptyList(),
     val isLoading: Boolean = false,
     val labels: List<MapLabel> = emptyList(),
@@ -267,16 +272,20 @@ sealed interface MapIntent {
     /** Tap sur le bouton zoom −. */
     data object ZoomOut : MapIntent
 
-    /** Tap sur le bouton recentrer. */
-    data object Recenter : MapIntent
+    /** Tap sur le bouton basculeur de géolocalisation (activer ou désactiver). */
+    data object GeolocationToggled : MapIntent
+
+    /** La position n'a pas pu être trouvée (signal faible, GPS coupé…) après l'activation. */
+    data object LocationUnavailable : MapIntent
 
     /** Tap sur le bouton 2D/3D. */
     data object Toggle3D : MapIntent
 
     /**
      * Synchronise l'état avec la permission réelle (au démarrage de l'écran).
-     * Contrairement à [LocationPermissionResult], ne déclenche aucun effet :
-     * la carte reste sur Dijon.
+     * Contrairement à [LocationPermissionResult], ne déclenche aucun effet : la carte reste sur Dijon.
+     * Permission déjà accordée : la géolocalisation démarre activée (sans recentrer) ;
+     * permission retirée dans les réglages : elle se désactive.
      */
     data class LocationPermissionSynced(val granted: Boolean) : MapIntent
 

@@ -13,6 +13,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CloudOff
@@ -107,6 +109,9 @@ import org.maplibre.spatialk.geojson.Point
 /** Police du compteur des groupes : la seule présente dans les glyphes de « fiord » ET de « liberty ». */
 private val CLUSTER_FONT = listOf("Noto Sans Regular")
 
+/** Attente maximale de la première position après l'activation de la géolocalisation. */
+private const val LOCATION_TIMEOUT_MS = 10_000L
+
 /** Rayon et contour d'un point d'entreprise (maquette « Marqueur - point » : 14 px, contour 2 px). */
 private val DOT_RADIUS = 7.dp
 private val DOT_STROKE = 2.dp
@@ -139,8 +144,10 @@ fun MapScreen(
 
     val locationState = rememberLocationState()
     val permissionGranted = locationState.permission is LocationPermission.Granted
-    // Position du jeune seulement s'il l'a partagée : distances de l'aperçu et de la liste.
-    val userPosition = if (permissionGranted) locationState.lastLocation?.position else null
+    // Géolocalisation activée par le bouton ET permise par Android : point de position et distances.
+    val showUser = state.geolocationOn && permissionGranted
+    // Position du jeune seulement s'il l'a activée. Elle reste sur l'appareil : jamais envoyée à l'API.
+    val userPosition = if (showUser) locationState.lastLocation?.position else null
     val snackbar = remember { SnackbarHostState() }
     // Hauteur de l'en-tête « EMPLOI GO » : le volet déplié s'arrête juste dessous.
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -240,7 +247,7 @@ fun MapScreen(
             )
         }
 
-        if (permissionGranted) {
+        if (showUser) {
             LocationIndicatorLayer(id = "user", locationState = locationState)
         }
     }
@@ -272,11 +279,13 @@ fun MapScreen(
                     }
                 }
                 MapEffect.CenterOnUser -> {
+                    // Juste après l'autorisation, la première position peut mettre un instant à arriver.
                     val position = locationState.lastLocation?.position
-                    dynamic.animateCamera(
-                        if (position != null) CameraUpdate(center = position, zoom = 15.0)
-                        else CameraUpdate(center = DIJON, zoom = DIJON_ZOOM)
-                    )
+                        ?: withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                            snapshotFlow { locationState.lastLocation }.filterNotNull().first()
+                        }?.position
+                    // Introuvable : la carte ne bouge pas, le message vient de LocationUnavailable.
+                    if (position != null) dynamic.animateCamera(CameraUpdate(center = position, zoom = 15.0))
                 }
                 is MapEffect.ShowMessage -> snackbar.showSnackbar(context.getString(effect.message))
                 is MapEffect.OpenEstablishment -> {
@@ -314,6 +323,15 @@ fun MapScreen(
         context.internetAvailability().collect { online ->
             viewModel.onIntent(MapIntent.ConnectivityChanged(online))
         }
+    }
+
+    // Géolocalisation activée sans position au bout de 10 s (GPS coupé, signal faible) : on le dit.
+    LaunchedEffect(showUser) {
+        if (!showUser) return@LaunchedEffect
+        val found = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+            snapshotFlow { locationState.lastLocation }.filterNotNull().first()
+        }
+        if (found == null) viewModel.onIntent(MapIntent.LocationUnavailable)
     }
 
     LaunchedEffect(locationState) {
@@ -430,8 +448,13 @@ fun MapScreen(
                 .padding(end = 12.dp, bottom = barDp + 88.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            MapControlButton(Icons.Outlined.MyLocation, stringResource(R.string.map_recenter), appTheme,
-                onClick = { viewModel.onIntent(MapIntent.Recenter) })
+            MapControlButton(
+                icon = Icons.Outlined.MyLocation,
+                contentDescription = stringResource(if (state.geolocationOn) R.string.geolocation_on else R.string.geolocation_off),
+                appTheme = appTheme,
+                checked = state.geolocationOn,
+                onClick = { viewModel.onIntent(MapIntent.GeolocationToggled) },
+            )
             MapControlButton(Icons.Outlined.Add, stringResource(R.string.map_zoom_in), appTheme,
                 onClick = { viewModel.onIntent(MapIntent.ZoomIn) })
             MapControlButton(Icons.Outlined.Remove, stringResource(R.string.map_zoom_out), appTheme,
