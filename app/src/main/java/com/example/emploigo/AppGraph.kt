@@ -1,10 +1,13 @@
 package com.example.emploigo
 
 import android.content.Context
+import com.example.emploigo.data.EstablishmentRepository
 import com.example.emploigo.data.account.AccountApi
 import com.example.emploigo.data.account.AccountRepositoryImpl
 import com.example.emploigo.data.auth.AuthApi
 import com.example.emploigo.data.auth.AuthRepository
+import com.example.emploigo.data.filters.FiltersStore
+import com.example.emploigo.data.filters.PrefsFiltersStore
 import com.example.emploigo.data.remote.client
 import com.example.emploigo.data.session.KeystoreSessionStore
 import com.example.emploigo.data.session.SessionManager
@@ -15,13 +18,17 @@ import com.example.emploigo.domain.account.SessionEndNotices
 
 /**
  * Les objets partagés par toute l'app, créés une fois au démarrage ([EmploiGoApp]).
- * Un simple « conteneur » à la main : pas besoin d'une bibliothèque d'injection pour si peu d'objets.
- * Les ViewModels les reçoivent par leur constructeur (valeurs par défaut lues ici).
+ * Un simple « conteneur » à la main : pas besoin d'une bibliothèque d'injection pour 4 objets.
  */
 object AppGraph {
     lateinit var session: SessionManager
         private set
     lateinit var auth: AuthRepository
+        private set
+    lateinit var establishments: EstablishmentRepository
+        private set
+    /** Filtres de la carte, gardés sur l'appareil (US #33). */
+    lateinit var filters: FiltersStore
         private set
 
     /** Sécurité du compte (US 31) : le reste de l'app ne voit que ces cas d'usage du domain. */
@@ -29,7 +36,9 @@ object AppGraph {
         private set
     lateinit var requestAccountDeletion: RequestAccountDeletion
         private set
-    val sessionNotices: SessionEndNotices get() = session
+    /** Sans [init] (tests unitaires qui créent l'écran de connexion à la main), aucun message à montrer. */
+    val sessionNotices: SessionEndNotices
+        get() = if (::session.isInitialized) session else SessionEndNotices { null }
 
     /** Blocage du changement de mot de passe, gardé tant que l'app vit (design D4). */
     val passwordLock = PasswordLockState()
@@ -38,6 +47,8 @@ object AppGraph {
         val authApi = AuthApi()
         session = SessionManager(KeystoreSessionStore(context), authApi)
         auth = AuthRepository(authApi, session)
+        establishments = EstablishmentRepository()
+        filters = PrefsFiltersStore(context)
         val account = AccountRepositoryImpl(AccountApi(client, session), session)
         changePassword = ChangePassword(account)
         requestAccountDeletion = RequestAccountDeletion(account)

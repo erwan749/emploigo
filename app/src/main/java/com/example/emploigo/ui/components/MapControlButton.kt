@@ -2,6 +2,7 @@ package com.example.emploigo.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -41,26 +42,32 @@ fun MapControlButton(
     appTheme: AppTheme,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Bouton basculeur (géolocalisation) : true = activé, rempli en `primary`. null = simple bouton. */
+    checked: Boolean? = null,
 ) {
     val palette = appTheme.palette
+    val on = checked == true
     Box(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            .then(
+                if (checked == null) Modifier.clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
+                else Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = { onClick() }),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
-                .background(palette.surfaceInverse, CircleShape),
+                .background(if (on) palette.primary else palette.surfaceInverse, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = palette.textInverse,
+                tint = if (on) palette.onPrimary else palette.textInverse,
                 modifier = Modifier.size(18.dp),
             )
         }

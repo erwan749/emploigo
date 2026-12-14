@@ -9,11 +9,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.emploigo.AppGraph
+import com.example.emploigo.ui.establishment.EstablishmentRoute
+import com.example.emploigo.ui.establishment.EstablishmentViewModel
+import com.example.emploigo.ui.logbook.FavoritesRoute
+import com.example.emploigo.ui.logbook.LogbookRoute
 import com.example.emploigo.ui.login.LoginScreen
 import com.example.emploigo.ui.map.MapScreen
 import com.example.emploigo.ui.security.SecurityScreen
@@ -36,7 +43,10 @@ fun AppNavHost(appTheme: AppTheme,
     // Session terminée (déconnexion, jeton refusé, suppression demandée) : retour à la connexion,
     // depuis tout écran qui demande une session (design D6).
     LaunchedEffect(signedIn) {
-        if (!signedIn && !Routes.isPublic(navController.currentDestination?.route)) navController.goToLogin()
+        // Tout écran hors connexion et inscription demande une session.
+        val route = navController.currentDestination?.route
+        val public = route == null || route == Routes.LOGIN || route.startsWith(Routes.SIGNUP)
+        if (!signedIn && !public) navController.goToLogin()
     }
 
     NavHost(navController = navController, startDestination = startDestination) {
@@ -53,6 +63,11 @@ fun AppNavHost(appTheme: AppTheme,
             MapScreen(
                 appTheme = appTheme,
                 onThemeChange = onThemeChange,
+                onLogoutClick = { scope.launch { session.logout() } },
+                onOpenEstablishment = { siret, lat, lng ->
+                    navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
+                },
+                onOpenLogbook = { lat, lng -> navController.navigate(Routes.logbook(lat, lng)) { launchSingleTop = true } },
                 onSettingsClick = { showSettings = true },
             )
             if (showSettings) {
@@ -88,8 +103,46 @@ fun AppNavHost(appTheme: AppTheme,
                 },
             )
         }
+        composable(Routes.LOGBOOK, arguments = positionArguments()) { entry ->
+            val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+            val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+            LogbookRoute(
+                viewModel = viewModel(),
+                onBack = { navController.navigateUp() },
+                onOpenFavorites = { navController.navigate(Routes.favorites(lat, lng)) { launchSingleTop = true } },
+            )
+        }
+        composable(Routes.FAVORITES, arguments = positionArguments()) { entry ->
+            val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+            val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+            FavoritesRoute(
+                viewModel = viewModel(),
+                appTheme = appTheme,
+                onBack = { navController.navigateUp() },
+                onOpenEstablishment = { siret ->
+                    navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
+                },
+            )
+        }
+        // Page entreprise empilée sur la carte : retour = la carte telle qu'on l'a laissée.
+        composable(
+            Routes.ESTABLISHMENT,
+            arguments = listOf(
+                navArgument(EstablishmentViewModel.ARG_SIRET) { type = NavType.StringType },
+                navArgument(EstablishmentViewModel.ARG_LATITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument(EstablishmentViewModel.ARG_LONGITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) {
+            EstablishmentRoute(viewModel = viewModel(), appTheme = appTheme, onBack = { navController.navigateUp() })
+        }
     }
 }
+
+/** lat / lng facultatifs : la position du jeune, seulement s'il l'a partagée sur la carte. */
+private fun positionArguments() = listOf(
+    navArgument(EstablishmentViewModel.ARG_LATITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
+    navArgument(EstablishmentViewModel.ARG_LONGITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
+)
 
 /** Arrivée sur la carte : connexion et inscription sont retirées de la pile (retour = quitter l'app). */
 private fun NavHostController.goToMap() = navigate(Routes.MAP) {

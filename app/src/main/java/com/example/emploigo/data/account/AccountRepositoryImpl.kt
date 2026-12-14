@@ -85,5 +85,6 @@ class AccountRepositoryImpl(
 private fun LoadFailure.toFailureReason() = when (this) {
     LoadFailure.OFFLINE -> FailureReason.OFFLINE
     LoadFailure.TIMEOUT -> FailureReason.TIMEOUT
-    LoadFailure.SERVER -> FailureReason.SERVER
+    // Pas de 404 attendu sur /account : traité comme une erreur serveur, comme dans AuthMessage.
+    LoadFailure.SERVER, LoadFailure.NOT_FOUND -> FailureReason.SERVER
 }

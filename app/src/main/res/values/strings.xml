@@ -96,6 +96,88 @@
     <string name="avatar_subtitle">Touche une bulle pour choisir ton personnage. Tu pourras en changer quand tu veux.</string>
     <string name="avatar_random">Avatar au hasard</string>
     <string name="avatar_confirm">Valider cet avatar →</string>
+    <!-- Fiche entreprise (écran 13 de Final v2) -->
+    <string name="establishment_not_specified">Non renseigné</string>
+    <string name="establishment_address_label">Adresse</string>
+    <string name="establishment_distance">À %1$s de toi</string>
+    <string name="establishment_walk_time">Environ %1$d min à pied</string>
+    <string name="establishment_headcount_label">Taille de l’entreprise</string>
+    <string name="establishment_about">Activité</string>
+    <string name="establishment_jobs_title">Métiers dans cette entreprise</string>
+    <string name="establishment_rating_title">Note EmploiGo</string>
+    <string name="establishment_rating_hint">Calculée à partir de plusieurs critères (indicateurs en cours de définition).</string>
+    <string name="establishment_rating_desc">Note de %1$s sur 5</string>
+    <string name="establishment_contact">Contacter l’entreprise</string>
+    <string name="establishment_contact_hint">Ouvre la page contact du site de %1$s</string>
+    <string name="establishment_contact_missing">Coordonnées de contact : non renseignées</string>
+    <string name="establishment_favorite_add">Ajouter aux favoris</string>
+    <string name="establishment_favorite_remove">Retirer des favoris</string>
+    <string name="establishment_favorite_error">Le favori n’a pas pu être enregistré. Réessaie.</string>
+    <string name="establishment_link_error">Aucune application ne peut ouvrir ce lien.</string>
+    <string name="establishment_error_title">La fiche n’a pas pu s’afficher</string>
+    <string name="establishment_error_offline">Pas de connexion internet. Vérifie ton réseau puis réessaie.</string>
+    <string name="establishment_error_timeout">Le serveur met trop de temps à répondre. Réessaie dans un instant.</string>
+    <string name="establishment_error_server">Un problème est survenu de notre côté. Réessaie dans un instant.</string>
+    <string name="establishment_error_not_found">Cette entreprise n’est plus sur la carte.</string>
+    <!-- Aperçu entreprise sur la carte (écran 12) -->
+    <string name="preview_open">Voir l’entreprise →</string>
+    <string name="preview_close">Fermer l’aperçu</string>
+    <string name="preview_distance">À %1$s</string>
+    <string name="preview_error">L’entreprise n’a pas pu se charger.</string>
+    <!-- Volet « Entreprises » de la carte (écrans 10 et 11) -->
+    <string name="companies_title">Entreprises (%1$d)</string>
+    <string name="companies_expand">Déplier la liste des entreprises</string>
+    <string name="companies_collapse">Replier la liste des entreprises</string>
+    <string name="companies_empty">Aucune entreprise dans cette zone. Déplace ou dézoome la carte.</string>
+    <string name="companies_error">La liste n’a pas pu se charger.</string>
+    <string name="companies_error_offline">Pas de connexion : la liste n’a pas pu se charger.</string>
+    <string name="row_distance">à %1$s</string>
+    <!-- Barre du bas de la carte -->
+    <string name="nav_logbook">Carnet de bord</string>
+    <string name="nav_search">Recherche</string>
+    <string name="nav_settings">Paramètres</string>
+    <!-- Carnet de bord (écran 15) et Mes favoris (écran 17) -->
+    <string name="logbook_title">Carnet de bord</string>
+    <string name="logbook_subtitle">Retrouve tes entreprises et tes démarches</string>
+    <string name="logbook_loading">Chargement…</string>
+    <string name="favorites_title">Mes favoris</string>
+    <string name="favorites_none">Aucune entreprise mise de côté</string>
+    <plurals name="favorites_count">
+        <item quantity="one">%1$d entreprise mise de côté</item>
+        <item quantity="other">%1$d entreprises mises de côté</item>
+    </plurals>
+    <string name="favorites_two">%1$s et %2$s</string>
+    <plurals name="favorites_others">
+        <item quantity="one">%1$s, %2$s et %3$d autre</item>
+        <item quantity="other">%1$s, %2$s et %3$d autres</item>
+    </plurals>
+    <string name="favorites_tip">Touche le cœur d’une entreprise pour l’ajouter ou la retirer de tes favoris.</string>
+    <string name="favorites_error_title">Favoris indisponibles</string>
+    <string name="favorites_error">Tes favoris n’ont pas pu se charger.</string>
+    <string name="filters_too_many_jobs">20 métiers au plus</string>
+    <string name="filters_button">Filtres</string>
+    <string name="filters_button_count">Filtres · %1$d</string>
+    <string name="filters_title">Filtres</string>
+    <string name="filters_close">Fermer les filtres</string>
+    <string name="filters_sector">Secteur d’activité</string>
+    <string name="filters_all_sectors">Tous les secteurs</string>
+    <string name="filters_sectors_count">%1$d secteurs</string>
+    <string name="filters_job">Métier</string>
+    <string name="filters_all_jobs">Tous les métiers</string>
+    <string name="filters_job_search">Ajouter un métier</string>
+    <string name="filters_jobs_hint">Tape au moins 2 lettres.</string>
+    <string name="filters_jobs_none">Aucun métier trouvé.</string>
+    <string name="filters_jobs_error">Les métiers n’ont pas pu se charger. Vérifie ta connexion.</string>
+    <string name="filters_reset">Réinitialiser</string>
+    <string name="filters_apply">Appliquer</string>
+    <string name="filters_remove">Retirer le filtre %1$s</string>
+    <string name="filters_no_result">Aucune entreprise ne correspond à vos filtres</string>
+    <string name="filters_no_result_message">Retire un filtre ou déplace la carte.</string>
+    <string name="filters_clear_all">Supprimer les filtres</string>
+    <string name="geolocation_on">Désactiver ma géolocalisation</string>
+    <string name="geolocation_off">Activer ma géolocalisation</string>
+    <string name="geolocation_denied">Géolocalisation impossible : tu n’as pas autorisé l’accès à ta position. Tu peux l’autoriser dans les réglages du téléphone.</string>
+    <string name="geolocation_unavailable">Ta position est introuvable (signal faible ou GPS coupé). La carte reste utilisable.</string>
 
     <!-- Paramètres (écran 22, groupe Compte) et sécurité du compte (21, 21 bis, 21 ter) : US 31 -->
     <string name="settings_open">Paramètres</string>

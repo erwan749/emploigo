@@ -2,11 +2,18 @@ package com.example.emploigo.ui.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.emploigo.AppGraph
+import com.example.emploigo.R
 import com.example.emploigo.data.EstablishmentRepository
+import com.example.emploigo.data.MapSource
+import com.example.emploigo.data.filters.FiltersStore
 import com.example.emploigo.data.model.EstablishmentName
 import com.example.emploigo.data.model.EstablishmentPoint
+import com.example.emploigo.data.model.MapFilters
 import com.example.emploigo.data.toLoadFailure
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -31,9 +39,13 @@ import org.maplibre.spatialk.geojson.Position
  * Ne dépend d'aucun objet d'interface MapLibre ni d'Android : la connexion et l'état du fond de
  * carte arrivent par des intents.
  */
-class MapViewModel(private val repository: EstablishmentRepository = EstablishmentRepository()) : ViewModel() {
+class MapViewModel(
+    private val repository: MapSource = AppGraph.establishments,
+    private val filtersStore: FiltersStore = AppGraph.filters,
+) : ViewModel() {
 
-    private val _state = MutableStateFlow(MapUiState())
+    // Les filtres gardés sur l'appareil ; s'ils ne peuvent pas être lus, la carte démarre sans filtre.
+    private val _state = MutableStateFlow(MapUiState(filters = runCatching { filtersStore.read() }.getOrDefault(MapFilters())))
 
     /** État courant de la carte, en lecture seule. */
     val state: StateFlow<MapUiState> = _state.asStateFlow()
@@ -53,6 +65,21 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
     /** Incrémenté pour relancer le chargement des entreprises sur la même zone (« Réessayer »). */
     private val reloadToken = MutableStateFlow(0)
 
+    /** Chargement de l'aperçu en cours : annulé si on touche une autre entreprise entre-temps. */
+    private var previewJob: Job? = null
+
+    /** Chargement de la liste en cours : annulé si on recharge une autre zone. */
+    private var listJob: Job? = null
+
+    /** Le jeune a déjà touché le bouton de géolocalisation : son choix l'emporte sur l'état de départ. */
+    private var geolocationChosen = false
+
+    /** Recherche de métiers en cours : annulée si le texte change (on attend la fin de la frappe). */
+    private var suggestionsJob: Job? = null
+
+    /** Cœurs touchés dans la liste dont l'API n'a pas encore répondu : un second toucher est ignoré. */
+    private val pendingFavorites = mutableSetOf<String>()
+
     /**
      * Point d'entrée unique : traite une action de la vue.
      *
@@ -60,31 +87,59 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
      */
     fun onIntent(intent: MapIntent) {
         when (intent) {
-            is MapIntent.CameraChanged -> _state.update {
-                it.copy(
-                    center = intent.center,
-                    zoom = intent.zoom,
-                    pitch = intent.pitch,
-                    visibleBounds = intent.bounds,
-                )
+            is MapIntent.CameraChanged -> {
+                _state.update {
+                    it.copy(
+                        center = intent.center,
+                        zoom = intent.zoom,
+                        pitch = intent.pitch,
+                        visibleBounds = intent.bounds,
+                    )
+                }
+                // Liste visible (volet à mi-hauteur) et carte déplacée : la liste suit la zone.
+                val list = _state.value.list
+                if (list.expanded && intent.bounds != null && !intent.bounds.sameZone(list.bounds)) loadList(intent.bounds, page = 0)
             }
             MapIntent.ZoomIn -> zoomBy(+1.0)
             MapIntent.ZoomOut -> zoomBy(-1.0)
 
-            MapIntent.Recenter -> send(
-                if (_state.value.hasLocationPermission) MapEffect.CenterOnUser
-                else MapEffect.RequestLocationPermission
-            )
+            MapIntent.GeolocationToggled -> {
+                geolocationChosen = true
+                val current = _state.value
+                when {
+                    // Désactiver : le point disparaît tout de suite.
+                    current.geolocationOn -> _state.update { it.copy(geolocationOn = false) }
+                    current.hasLocationPermission -> {
+                        _state.update { it.copy(geolocationOn = true) }
+                        send(MapEffect.CenterOnUser)
+                    }
+                    // Première fois : Android demande l'autorisation ; la suite arrive par LocationPermissionResult.
+                    else -> send(MapEffect.RequestLocationPermission)
+                }
+            }
 
             is MapIntent.LocationPermissionResult -> {
-                _state.update { it.copy(hasLocationPermission = intent.granted) }
-                send(
-                    if (intent.granted) MapEffect.CenterOnUser
-                    else MapEffect.GoTo(DIJON, DIJON_ZOOM, 0.0)
+                _state.update { it.copy(hasLocationPermission = intent.granted, geolocationOn = intent.granted) }
+                if (intent.granted) {
+                    send(MapEffect.CenterOnUser)
+                } else {
+                    // Refus : la carte revient sur Dijon, le bouton reste désactivé et un message explique pourquoi.
+                    send(MapEffect.GoTo(DIJON, DIJON_ZOOM, 0.0))
+                    send(MapEffect.ShowMessage(R.string.geolocation_denied))
+                }
+            }
+
+            is MapIntent.LocationPermissionSynced -> _state.update {
+                it.copy(
+                    hasLocationPermission = intent.granted,
+                    geolocationOn = if (!intent.granted) false else if (geolocationChosen) it.geolocationOn else true,
                 )
             }
-            is MapIntent.LocationPermissionSynced ->
-                _state.update { it.copy(hasLocationPermission = intent.granted) }
+
+            MapIntent.LocationUnavailable -> {
+                // La carte continue de marcher ; le point apparaîtra dès qu'une position arrive.
+                if (_state.value.geolocationOn) send(MapEffect.ShowMessage(R.string.geolocation_unavailable))
+            }
 
             MapIntent.Toggle3D -> send(
                 MapEffect.PitchTo(if (_state.value.is3D) 0.0 else PITCH_3D)
@@ -100,14 +155,90 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
 
             is MapIntent.EstablishmentTapped -> {
                 val current = _state.value
-                _state.update { it.copy(selectedSiret = intent.siret) }
+                openPreview(intent.siret)
                 send(MapEffect.GoTo(intent.position, maxOf(current.zoom, ESTABLISHMENT_ZOOM), current.pitch))
             }
+
+            MapIntent.PreviewClosed -> {
+                previewJob?.cancel()
+                _state.update { it.copy(preview = null) }
+            }
+
+            MapIntent.PreviewRetry -> _state.value.preview?.let { openPreview(it.siret) }
+
+            MapIntent.PreviewFavoriteToggled -> togglePreviewFavorite()
+
+            MapIntent.PreviewOpenClicked ->
+                _state.value.preview?.let { send(MapEffect.OpenEstablishment(it.siret)) }
+
+            is MapIntent.ListPositionChanged -> {
+                val wasShown = _state.value.list.expanded
+                _state.update { it.copy(list = it.list.copy(position = intent.position)) }
+                if (intent.position != SheetPosition.COLLAPSED && !wasShown) {
+                    val current = _state.value
+                    val bounds = current.visibleBounds
+                    // Même zone et liste déjà là (retour de la fiche) : rien à recharger.
+                    val upToDate = current.list.bounds.sameZone(bounds) && current.list.page >= 0 && current.list.failure == null
+                    if (bounds != null && !upToDate) loadList(bounds, page = 0)
+                    viewModelScope.launch { repository.loadFavorites() }
+                }
+            }
+
+            MapIntent.ListEndReached -> {
+                val list = _state.value.list
+                if (!list.loading && list.hasMore && list.failure == null && list.bounds != null) {
+                    loadList(list.bounds, page = list.page + 1)
+                }
+            }
+
+            MapIntent.ListRetry -> {
+                val current = _state.value
+                val bounds = current.list.bounds ?: current.visibleBounds
+                if (bounds != null) loadList(bounds, page = current.list.page + 1)
+            }
+
+            is MapIntent.ListItemClicked -> send(MapEffect.OpenEstablishment(intent.siret))
+
+            is MapIntent.LabelClicked -> send(MapEffect.OpenEstablishment(intent.siret))
+
+            is MapIntent.ListFavoriteToggled -> toggleListFavorite(intent.siret)
 
             is MapIntent.BasemapStatusChanged ->
                 _state.update { it.copy(basemapFailed = intent.failed) }
 
             MapIntent.Retry -> retry()
+
+            MapIntent.FiltersClicked ->
+                _state.update { it.copy(filterSheet = FilterSheet(draft = it.filters)) }
+
+            MapIntent.FiltersDismissed -> {
+                suggestionsJob?.cancel()
+                _state.update { it.copy(filterSheet = null) }
+            }
+
+            is MapIntent.FilterSectorToggled -> updateSheet { it.copy(draft = it.draft.toggleSector(intent.code)) }
+
+            is MapIntent.FilterJobToggled -> {
+                val sheet = _state.value.filterSheet ?: return
+                val draft = sheet.draft.toggleJob(intent.label)
+                if (draft == sheet.draft) send(MapEffect.ShowMessage(R.string.filters_too_many_jobs))
+                else updateSheet { it.copy(draft = draft) }
+            }
+
+            is MapIntent.FilterJobQueryChanged -> searchJobs(intent.text)
+
+            MapIntent.FiltersResetClicked -> updateSheet { it.copy(draft = MapFilters()) }
+
+            MapIntent.FiltersApplied -> {
+                val sheet = _state.value.filterSheet ?: return
+                suggestionsJob?.cancel()
+                _state.update { it.copy(filterSheet = null) }
+                applyFilters(sheet.draft)
+            }
+
+            is MapIntent.ActiveFilterRemoved -> applyFilters(_state.value.filters.without(intent.filter))
+
+            MapIntent.AllFiltersCleared -> applyFilters(MapFilters())
 
             is MapIntent.ConnectivityChanged -> {
                 val wasOffline = !_state.value.isOnline
@@ -116,6 +247,116 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
                 if (intent.online && wasOffline) retry()
             }
         }
+    }
+
+    /**
+     * Change les filtres de la carte : ils sont gardés sur l'appareil (jamais sur le serveur), puis
+     * la carte et la liste se rechargent avec eux. Les points se rechargent d'eux-mêmes (ils suivent
+     * [MapUiState.filters]).
+     */
+    private fun applyFilters(filters: MapFilters) {
+        if (filters == _state.value.filters) return
+        // Si l'appareil refuse d'écrire, les filtres s'appliquent quand même pour cette session.
+        runCatching { filtersStore.save(filters) }
+        _state.update { it.copy(filters = filters) }
+        val current = _state.value
+        val bounds = current.list.bounds ?: current.visibleBounds
+        if (current.list.expanded && bounds != null) loadList(bounds, page = 0)
+        else _state.update { it.copy(list = CompanyList(position = it.list.position)) }
+    }
+
+    /** Propose des métiers pour le texte tapé, une fois la frappe arrêtée (300 ms). */
+    private fun searchJobs(text: String) {
+        suggestionsJob?.cancel()
+        val typed = text.trim()
+        if (typed.length < EstablishmentRepository.MIN_SUGGESTION_LENGTH) {
+            updateSheet { it.copy(jobQuery = text, suggestions = emptyList(), suggestionsLoading = false, suggestionsFailed = false) }
+            return
+        }
+        updateSheet { it.copy(jobQuery = text, suggestionsLoading = true, suggestionsFailed = false) }
+        suggestionsJob = viewModelScope.launch {
+            delay(SUGGESTION_DELAY_MS)
+            repository.suggestJobs(typed)
+                .onSuccess { jobs -> updateSheet { it.copy(suggestions = jobs, suggestionsLoading = false) } }
+                .onFailure { updateSheet { it.copy(suggestionsLoading = false, suggestionsFailed = true) } }
+        }
+    }
+
+    /** Modifie l'écran 14 seulement s'il est ouvert. */
+    private fun updateSheet(change: (FilterSheet) -> FilterSheet) {
+        _state.update { s -> s.filterSheet?.let { s.copy(filterSheet = change(it)) } ?: s }
+    }
+
+    /** Ouvre l'aperçu (écran 12) et charge la fiche de l'entreprise touchée. */
+    private fun openPreview(siret: String) {
+        previewJob?.cancel()
+        _state.update { it.copy(preview = EstablishmentPreview(siret)) }
+        previewJob = viewModelScope.launch {
+            repository.detail(siret)
+                .onSuccess { detail -> updatePreview(siret) { it.copy(detail = detail, failure = null) } }
+                .onFailure { e -> updatePreview(siret) { it.copy(failure = e.toLoadFailure()) } }
+        }
+    }
+
+    /** Cœur de l'aperçu : change tout de suite, revient en arrière si l'API refuse. */
+    private fun togglePreviewFavorite() {
+        val preview = _state.value.preview ?: return
+        val detail = preview.detail ?: return
+        if (preview.favoritePending) return
+        val siret = preview.siret
+        val wanted = !detail.isFavorite
+        updatePreview(siret) { it.copy(detail = detail.copy(isFavorite = wanted), favoritePending = true) }
+        viewModelScope.launch {
+            val confirmed = repository.setFavorite(siret, wanted).getOrDefault(!wanted)
+            updatePreview(siret) { p -> p.copy(detail = p.detail?.copy(isFavorite = confirmed), favoritePending = false) }
+        }
+    }
+
+    /**
+     * Charge une page de la liste. La page 0 remplace la liste (nouvelle zone) ; les suivantes
+     * s'ajoutent à la fin. En cas d'échec, ce qui est déjà affiché reste.
+     */
+    private fun loadList(bounds: BoundingBox, page: Int) {
+        listJob?.cancel()
+        _state.update {
+            val list = if (page == 0) CompanyList(position = it.list.position, bounds = bounds) else it.list
+            it.copy(list = list.copy(loading = true, failure = null))
+        }
+        listJob = viewModelScope.launch {
+            repository.page(bounds, page, filters = _state.value.filters)
+                .onSuccess { result ->
+                    _state.update {
+                        val known = it.list.items.map { item -> item.siret }.toSet()
+                        it.copy(
+                            list = it.list.copy(
+                                items = it.list.items + result.items.filter { item -> item.siret !in known },
+                                total = result.total,
+                                page = result.page,
+                                hasMore = result.hasMore(EstablishmentRepository.PAGE_SIZE),
+                                loading = false,
+                                bounds = bounds,
+                            )
+                        )
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(list = it.list.copy(loading = false, failure = e.toLoadFailure())) } }
+        }
+    }
+
+    /** Cœur d'une ligne : le dépôt change le favori tout de suite et revient en arrière si l'API refuse. */
+    private fun toggleListFavorite(siret: String) {
+        if (!pendingFavorites.add(siret)) return
+        val wanted = siret !in _state.value.favorites
+        viewModelScope.launch {
+            repository.setFavorite(siret, wanted)
+                .onFailure { send(MapEffect.ShowMessage(R.string.establishment_favorite_error)) }
+            pendingFavorites.remove(siret)
+        }
+    }
+
+    /** Modifie l'aperçu seulement s'il montre encore cette entreprise. */
+    private fun updatePreview(siret: String, change: (EstablishmentPreview) -> EstablishmentPreview) {
+        _state.update { s -> if (s.preview?.siret == siret) s.copy(preview = change(s.preview)) else s }
     }
 
     /** Relance ce qui a échoué : le fond de carte (nouvelle tentative) et/ou les entreprises. */
@@ -164,17 +405,29 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
 
     init {
         viewModelScope.launch {
-            // Nouvelle zone visible, ou « Réessayer » : on (re)charge les points de la zone.
+            // Les favoris connus de l'app : les cœurs de la liste se remplissent d'après eux.
+            repository.favorites.collect { favorites -> _state.update { it.copy(favorites = favorites) } }
+        }
+        viewModelScope.launch { repository.loadFavorites() }
+        viewModelScope.launch {
+            // Favori changé ailleurs (page entreprise) : l'aperçu ouvert se met à jour au retour.
+            repository.favoriteChanges.collect { change ->
+                updatePreview(change.siret) { p -> p.copy(detail = p.detail?.copy(isFavorite = change.isFavorite)) }
+            }
+        }
+        viewModelScope.launch {
+            // Nouvelle zone visible, filtres changés ou « Réessayer » : on (re)charge les points de la zone.
             combine(
                 _state.map { it.visibleBounds }.filterNotNull().distinctUntilChanged(),
+                _state.map { it.filters }.distinctUntilChanged(),
                 reloadToken,
-            ) { bounds, _ -> bounds }
-                .collectLatest { bounds ->
+            ) { bounds, filters, _ -> bounds to filters }
+                .collectLatest { (bounds, filters) ->
                     _state.update { it.copy(isLoading = true) }
-                    repository.points(bounds)
+                    repository.points(bounds, filters)
                         .onSuccess { list ->
                             // Une liste vide est une zone sans entreprise : jamais une erreur.
-                            _state.update { it.copy(points = list, isLoading = false, companiesFailure = null) }
+                            _state.update { it.copy(points = list, isLoading = false, companiesFailure = null, pointsLoaded = true) }
                         }
                         .onFailure { e ->
                             // Les points déjà affichés restent : la carte reste utilisable.
@@ -191,6 +444,11 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
                 .distinctUntilChanged()
                 .collectLatest { candidates -> updateLabels(candidates) }
         }
+    }
+
+    private companion object {
+        /** Attente après la dernière lettre tapée avant de demander des métiers à l'API. */
+        const val SUGGESTION_DELAY_MS = 300L
     }
 
     /** Carré d'une distance approchée (longitude corrigée par la latitude) : suffit pour trier. */

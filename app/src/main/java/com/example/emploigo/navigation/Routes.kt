@@ -12,6 +12,25 @@ object Routes {
     const val SIGNUP_PROFILE = "$SIGNUP_PROFILE_BASE?registrationId={registrationId}"
     const val SIGNUP_AVATAR = "signup/avatar"
 
+    /** Écran 13 « Page entreprise ». lat / lng : position du jeune, seulement s'il l'a partagée (distance). */
+    const val ESTABLISHMENT = "establishment/{siret}?lat={lat}&lng={lng}"
+
+    fun establishment(siret: String, latitude: Double?, longitude: Double?): String =
+        withPosition("establishment/$siret", latitude, longitude)
+
+    /** Écran 15 « Carnet de bord » (onglet de la barre du bas) ; la position passe jusqu'aux favoris. */
+    const val LOGBOOK = "logbook?lat={lat}&lng={lng}"
+
+    fun logbook(latitude: Double?, longitude: Double?): String = withPosition("logbook", latitude, longitude)
+
+    /** Écran 17 « Mes favoris » ; lat / lng pour la distance de chaque entreprise. */
+    const val FAVORITES = "favorites?lat={lat}&lng={lng}"
+
+    fun favorites(latitude: Double?, longitude: Double?): String = withPosition("favorites", latitude, longitude)
+
+    private fun withPosition(base: String, latitude: Double?, longitude: Double?): String =
+        if (latitude == null || longitude == null) base else "$base?lat=$latitude&lng=$longitude"
+
     // Sécurité du compte (US 31) : écran 21, puis 21 ter. La feuille 21 bis s'ouvre sur 21.
     const val SECURITY = "security"
     const val SECURITY_PASSWORD = "security/password"

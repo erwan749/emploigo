@@ -37,7 +37,7 @@ fun AuthFailure.Network.message() = AuthMessage(
     when (reason) {
         LoadFailure.OFFLINE -> R.string.auth_error_offline
         LoadFailure.TIMEOUT -> R.string.auth_error_timeout
-        LoadFailure.SERVER -> R.string.auth_error_server
+        LoadFailure.SERVER, LoadFailure.NOT_FOUND -> R.string.auth_error_server
     },
 )
 
