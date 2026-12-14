@@ -2,10 +2,13 @@ package com.example.emploigo.ui.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.emploigo.AppGraph
+import com.example.emploigo.R
 import com.example.emploigo.data.EstablishmentRepository
 import com.example.emploigo.data.model.EstablishmentName
 import com.example.emploigo.data.model.EstablishmentPoint
 import com.example.emploigo.data.toLoadFailure
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
 /**
@@ -31,7 +35,7 @@ import org.maplibre.spatialk.geojson.Position
  * Ne dépend d'aucun objet d'interface MapLibre ni d'Android : la connexion et l'état du fond de
  * carte arrivent par des intents.
  */
-class MapViewModel(private val repository: EstablishmentRepository = EstablishmentRepository()) : ViewModel() {
+class MapViewModel(private val repository: EstablishmentRepository = AppGraph.establishments) : ViewModel() {
 
     private val _state = MutableStateFlow(MapUiState())
 
@@ -53,6 +57,15 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
     /** Incrémenté pour relancer le chargement des entreprises sur la même zone (« Réessayer »). */
     private val reloadToken = MutableStateFlow(0)
 
+    /** Chargement de l'aperçu en cours : annulé si on touche une autre entreprise entre-temps. */
+    private var previewJob: Job? = null
+
+    /** Chargement de la liste en cours : annulé si on recharge une autre zone. */
+    private var listJob: Job? = null
+
+    /** Cœurs touchés dans la liste dont l'API n'a pas encore répondu : un second toucher est ignoré. */
+    private val pendingFavorites = mutableSetOf<String>()
+
     /**
      * Point d'entrée unique : traite une action de la vue.
      *
@@ -60,13 +73,18 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
      */
     fun onIntent(intent: MapIntent) {
         when (intent) {
-            is MapIntent.CameraChanged -> _state.update {
-                it.copy(
-                    center = intent.center,
-                    zoom = intent.zoom,
-                    pitch = intent.pitch,
-                    visibleBounds = intent.bounds,
-                )
+            is MapIntent.CameraChanged -> {
+                _state.update {
+                    it.copy(
+                        center = intent.center,
+                        zoom = intent.zoom,
+                        pitch = intent.pitch,
+                        visibleBounds = intent.bounds,
+                    )
+                }
+                // Liste visible (volet à mi-hauteur) et carte déplacée : la liste suit la zone.
+                val list = _state.value.list
+                if (list.expanded && intent.bounds != null && !intent.bounds.sameZone(list.bounds)) loadList(intent.bounds, page = 0)
             }
             MapIntent.ZoomIn -> zoomBy(+1.0)
             MapIntent.ZoomOut -> zoomBy(-1.0)
@@ -100,9 +118,53 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
 
             is MapIntent.EstablishmentTapped -> {
                 val current = _state.value
-                _state.update { it.copy(selectedSiret = intent.siret) }
+                openPreview(intent.siret)
                 send(MapEffect.GoTo(intent.position, maxOf(current.zoom, ESTABLISHMENT_ZOOM), current.pitch))
             }
+
+            MapIntent.PreviewClosed -> {
+                previewJob?.cancel()
+                _state.update { it.copy(preview = null) }
+            }
+
+            MapIntent.PreviewRetry -> _state.value.preview?.let { openPreview(it.siret) }
+
+            MapIntent.PreviewFavoriteToggled -> togglePreviewFavorite()
+
+            MapIntent.PreviewOpenClicked ->
+                _state.value.preview?.let { send(MapEffect.OpenEstablishment(it.siret)) }
+
+            is MapIntent.ListPositionChanged -> {
+                val wasShown = _state.value.list.expanded
+                _state.update { it.copy(list = it.list.copy(position = intent.position)) }
+                if (intent.position != SheetPosition.COLLAPSED && !wasShown) {
+                    val current = _state.value
+                    val bounds = current.visibleBounds
+                    // Même zone et liste déjà là (retour de la fiche) : rien à recharger.
+                    val upToDate = current.list.bounds.sameZone(bounds) && current.list.page >= 0 && current.list.failure == null
+                    if (bounds != null && !upToDate) loadList(bounds, page = 0)
+                    viewModelScope.launch { repository.loadFavorites() }
+                }
+            }
+
+            MapIntent.ListEndReached -> {
+                val list = _state.value.list
+                if (!list.loading && list.hasMore && list.failure == null && list.bounds != null) {
+                    loadList(list.bounds, page = list.page + 1)
+                }
+            }
+
+            MapIntent.ListRetry -> {
+                val current = _state.value
+                val bounds = current.list.bounds ?: current.visibleBounds
+                if (bounds != null) loadList(bounds, page = current.list.page + 1)
+            }
+
+            is MapIntent.ListItemClicked -> send(MapEffect.OpenEstablishment(intent.siret))
+
+            is MapIntent.LabelClicked -> send(MapEffect.OpenEstablishment(intent.siret))
+
+            is MapIntent.ListFavoriteToggled -> toggleListFavorite(intent.siret)
 
             is MapIntent.BasemapStatusChanged ->
                 _state.update { it.copy(basemapFailed = intent.failed) }
@@ -116,6 +178,78 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
                 if (intent.online && wasOffline) retry()
             }
         }
+    }
+
+    /** Ouvre l'aperçu (écran 12) et charge la fiche de l'entreprise touchée. */
+    private fun openPreview(siret: String) {
+        previewJob?.cancel()
+        _state.update { it.copy(preview = EstablishmentPreview(siret)) }
+        previewJob = viewModelScope.launch {
+            repository.detail(siret)
+                .onSuccess { detail -> updatePreview(siret) { it.copy(detail = detail, failure = null) } }
+                .onFailure { e -> updatePreview(siret) { it.copy(failure = e.toLoadFailure()) } }
+        }
+    }
+
+    /** Cœur de l'aperçu : change tout de suite, revient en arrière si l'API refuse. */
+    private fun togglePreviewFavorite() {
+        val preview = _state.value.preview ?: return
+        val detail = preview.detail ?: return
+        if (preview.favoritePending) return
+        val siret = preview.siret
+        val wanted = !detail.isFavorite
+        updatePreview(siret) { it.copy(detail = detail.copy(isFavorite = wanted), favoritePending = true) }
+        viewModelScope.launch {
+            val confirmed = repository.setFavorite(siret, wanted).getOrDefault(!wanted)
+            updatePreview(siret) { p -> p.copy(detail = p.detail?.copy(isFavorite = confirmed), favoritePending = false) }
+        }
+    }
+
+    /**
+     * Charge une page de la liste. La page 0 remplace la liste (nouvelle zone) ; les suivantes
+     * s'ajoutent à la fin. En cas d'échec, ce qui est déjà affiché reste.
+     */
+    private fun loadList(bounds: BoundingBox, page: Int) {
+        listJob?.cancel()
+        _state.update {
+            val list = if (page == 0) CompanyList(position = it.list.position, bounds = bounds) else it.list
+            it.copy(list = list.copy(loading = true, failure = null))
+        }
+        listJob = viewModelScope.launch {
+            repository.page(bounds, page)
+                .onSuccess { result ->
+                    _state.update {
+                        val known = it.list.items.map { item -> item.siret }.toSet()
+                        it.copy(
+                            list = it.list.copy(
+                                items = it.list.items + result.items.filter { item -> item.siret !in known },
+                                total = result.total,
+                                page = result.page,
+                                hasMore = result.hasMore(EstablishmentRepository.PAGE_SIZE),
+                                loading = false,
+                                bounds = bounds,
+                            )
+                        )
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(list = it.list.copy(loading = false, failure = e.toLoadFailure())) } }
+        }
+    }
+
+    /** Cœur d'une ligne : le dépôt change le favori tout de suite et revient en arrière si l'API refuse. */
+    private fun toggleListFavorite(siret: String) {
+        if (!pendingFavorites.add(siret)) return
+        val wanted = siret !in _state.value.favorites
+        viewModelScope.launch {
+            repository.setFavorite(siret, wanted)
+                .onFailure { send(MapEffect.ShowMessage(R.string.establishment_favorite_error)) }
+            pendingFavorites.remove(siret)
+        }
+    }
+
+    /** Modifie l'aperçu seulement s'il montre encore cette entreprise. */
+    private fun updatePreview(siret: String, change: (EstablishmentPreview) -> EstablishmentPreview) {
+        _state.update { s -> if (s.preview?.siret == siret) s.copy(preview = change(s.preview)) else s }
     }
 
     /** Relance ce qui a échoué : le fond de carte (nouvelle tentative) et/ou les entreprises. */
@@ -163,6 +297,17 @@ class MapViewModel(private val repository: EstablishmentRepository = Establishme
     }
 
     init {
+        viewModelScope.launch {
+            // Les favoris connus de l'app : les cœurs de la liste se remplissent d'après eux.
+            repository.favorites.collect { favorites -> _state.update { it.copy(favorites = favorites) } }
+        }
+        viewModelScope.launch { repository.loadFavorites() }
+        viewModelScope.launch {
+            // Favori changé ailleurs (page entreprise) : l'aperçu ouvert se met à jour au retour.
+            repository.favoriteChanges.collect { change ->
+                updatePreview(change.siret) { p -> p.copy(detail = p.detail?.copy(isFavorite = change.isFavorite)) }
+            }
+        }
         viewModelScope.launch {
             // Nouvelle zone visible, ou « Réessayer » : on (re)charge les points de la zone.
             combine(
