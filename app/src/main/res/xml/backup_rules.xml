@@ -3,4 +3,5 @@
      Restauré sur un autre téléphone, il serait de toute façon illisible (clé du Keystore). -->
 <full-backup-content>
     <exclude domain="sharedpref" path="session.xml" />
+    <exclude domain="sharedpref" path="map_filters.xml" />
 </full-backup-content>

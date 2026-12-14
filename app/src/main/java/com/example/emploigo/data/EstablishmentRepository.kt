@@ -6,6 +6,8 @@ import com.example.emploigo.data.model.EstablishmentName
 import com.example.emploigo.data.model.EstablishmentPage
 import com.example.emploigo.data.model.EstablishmentSummary
 import com.example.emploigo.data.model.EstablishmentPoint
+import com.example.emploigo.data.model.MapFilters
+import com.example.emploigo.data.remote.jobLabels
 import com.example.emploigo.data.remote.EstablishmentApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,18 +28,19 @@ data class FavoriteChange(val siret: String, val isFavorite: Boolean)
  */
 class EstablishmentRepository(
     private val api: EstablishmentApi = EstablishmentApi(AppGraph.session),
-) : EstablishmentSource, FavoritesSource {
+) : MapSource {
     private val _favoriteChanges = MutableSharedFlow<FavoriteChange>(extraBufferCapacity = 16)
-    val favoriteChanges: SharedFlow<FavoriteChange> = _favoriteChanges.asSharedFlow()
+    override val favoriteChanges: SharedFlow<FavoriteChange> = _favoriteChanges.asSharedFlow()
 
     private val _favorites = MutableStateFlow<Set<String>>(emptySet())
 
     /** SIRET des favoris du jeune, tels que l'app les connaît (chargés par [loadFavorites]). */
     override val favorites: StateFlow<Set<String>> = _favorites.asStateFlow()
 
-    suspend fun points(box: BoundingBox): Result<List<EstablishmentPoint>> {
+    /** Les points de la zone visible qui correspondent aux filtres (aucun filtre = toutes les entreprises). */
+    override suspend fun points(box: BoundingBox, filters: MapFilters): Result<List<EstablishmentPoint>> {
         return try{
-             Result.success(api.points(box).items.map { it.toModel() })
+             Result.success(api.points(box, filters).items.map { it.toModel() })
         }
         catch (e : CancellationException){
             throw e
@@ -46,7 +49,7 @@ class EstablishmentRepository(
             Result.failure(e)
         }
     }
-    suspend fun names(sirets: List<String>): Result<List<EstablishmentName>> {
+    override suspend fun names(sirets: List<String>): Result<List<EstablishmentName>> {
         if (sirets.isEmpty()) return Result.success(emptyList())
         return try {
             Result.success(api.summaries(sirets.take(50)).items.map { it.toModel() })
@@ -64,9 +67,20 @@ class EstablishmentRepository(
     override suspend fun detail(siret: String): Result<EstablishmentDetail> =
         load { api.detail(siret).toModel() }.onSuccess { mark(siret, it.isFavorite) }
 
-    /** Une page de la liste de la zone visible, les plus proches du centre d'abord. */
-    suspend fun page(box: BoundingBox, page: Int, pageSize: Int = PAGE_SIZE): Result<EstablishmentPage> =
-        load { api.page(box, page, pageSize).toModel() }
+    /** Une page de la liste de la zone visible (filtrée), les plus proches du centre d'abord. */
+    override suspend fun page(
+        box: BoundingBox,
+        page: Int,
+        pageSize: Int,
+        filters: MapFilters,
+    ): Result<EstablishmentPage> = load { api.page(box, filters, page, pageSize).toModel() }
+
+    /** Métiers proposés pour le texte tapé ; liste vide sous 2 lettres, sans appeler l'API. */
+    override suspend fun suggestJobs(text: String): Result<List<String>> {
+        val typed = text.trim()
+        if (typed.length < MIN_SUGGESTION_LENGTH) return Result.success(emptyList())
+        return load { api.suggestions(typed).jobLabels() }
+    }
 
     /** Recharge les favoris depuis l'API et met [favorites] à jour. */
     override suspend fun loadFavorites(): Result<List<EstablishmentSummary>> =
@@ -95,6 +109,9 @@ class EstablishmentRepository(
     companion object {
         /** Taille d'une page de la liste (l'API en accepte 50 au plus). */
         const val PAGE_SIZE = 20
+
+        /** L'API ne suggère rien sous 2 lettres. */
+        const val MIN_SUGGESTION_LENGTH = 2
     }
 
     private suspend fun <T> load(block: suspend () -> T): Result<T> = try {

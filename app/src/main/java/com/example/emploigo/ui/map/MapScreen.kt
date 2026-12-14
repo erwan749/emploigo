@@ -4,6 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +55,7 @@ import com.example.emploigo.data.LoadFailure
 import com.example.emploigo.data.internetAvailability
 import com.example.emploigo.ui.components.EmploiGoHeader
 import com.example.emploigo.ui.components.ErrorBanner
+import com.example.emploigo.ui.components.FilterPill
 import com.example.emploigo.ui.components.MapControlButton
 import com.example.emploigo.ui.theme.AppTheme
 import com.example.emploigo.ui.theme.EmploiGoTheme
@@ -381,11 +386,38 @@ fun MapScreen(
             TextButton(onClick = onLogoutClick, modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
                 Text("Se déconnecter", color = palette.text, fontSize = 12.sp)
             }
-            state.error?.let { error ->
+            // Filtres actifs en pastilles : la croix en retire un, tout de suite (US #33).
+            val active = state.filters.active()
+            if (active.isNotEmpty()) LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(active, key = { it.toString() }) { filter ->
+                    FilterPill(
+                        label = when (filter) {
+                            is ActiveFilter.Sector -> sectorLabel(filter.code)
+                            is ActiveFilter.Job -> filter.label
+                        },
+                        onRemove = { viewModel.onIntent(MapIntent.ActiveFilterRemoved(filter)) },
+                    )
+                }
+            }
+            val error = state.error
+            if (error != null) {
                 MapErrorMessage(
                     error = error,
                     appTheme = appTheme,
                     onRetry = { viewModel.onIntent(MapIntent.Retry) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            } else if (state.noFilterResult) {
+                ErrorBanner(
+                    title = stringResource(R.string.filters_no_result),
+                    message = stringResource(R.string.filters_no_result_message),
+                    appTheme = appTheme,
+                    icon = Icons.Outlined.FilterAltOff,
+                    actionLabel = stringResource(R.string.filters_clear_all),
+                    onAction = { viewModel.onIntent(MapIntent.AllFiltersCleared) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
@@ -429,6 +461,7 @@ fun MapScreen(
                 count = state.companyCount,
                 favorites = state.favorites,
                 userPosition = userPosition,
+                filterCount = state.filters.count,
                 onIntent = viewModel::onIntent,
                 // Toute la place entre l'en-tête et la barre du bas ; le volet glisse dedans.
                 modifier = Modifier.fillMaxSize().padding(top = topPadding, bottom = barDp),
@@ -446,6 +479,16 @@ fun MapScreen(
                 distanceMeters = distance,
                 onIntent = viewModel::onIntent,
                 modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+
+        // Écran 14 « Filtres » par-dessus tout (barre du bas comprise, comme la maquette).
+        state.filterSheet?.let { sheet ->
+            BackHandler { viewModel.onIntent(MapIntent.FiltersDismissed) }
+            FiltersSheet(
+                sheet = sheet,
+                onIntent = viewModel::onIntent,
+                top = with(LocalDensity.current) { headerHeight.toDp() } + 14.dp,
             )
         }
 

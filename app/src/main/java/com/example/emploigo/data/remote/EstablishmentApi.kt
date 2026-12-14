@@ -1,6 +1,8 @@
 package com.example.emploigo.data.remote
 
+import com.example.emploigo.data.model.MapFilters
 import com.example.emploigo.data.session.SessionManager
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -12,10 +14,11 @@ import java.util.Locale
 
 /** Routes des entreprises, appelées avec le jeton de la session (plus de DEV_TOKEN). */
 class EstablishmentApi(private val session: SessionManager) {
-    suspend fun points(box: BoundingBox): EstablishmentPointsResponse = session.authorized { auth ->
+    suspend fun points(box: BoundingBox, filters: MapFilters): EstablishmentPointsResponse = session.authorized { auth ->
         client.get("/api/establishments/points") {
             auth()
             header("Search-Bounds", bounds(box))
+            filters(filters)
         }.body()
     }
 
@@ -23,13 +26,23 @@ class EstablishmentApi(private val session: SessionManager) {
      * Une page de la liste de la carte (écran 11) : les entreprises de la zone visible, les plus
      * proches du centre de l'écran d'abord. La zone passe en en-tête, jamais dans l'URL.
      */
-    suspend fun page(box: BoundingBox, page: Int, pageSize: Int): EstablishmentPageDto = session.authorized { auth ->
+    suspend fun page(box: BoundingBox, filters: MapFilters, page: Int, pageSize: Int): EstablishmentPageDto =
+        session.authorized { auth ->
         client.get("/api/establishments") {
             auth()
             header("Search-Bounds", bounds(box))
+            filters(filters)
             parameter("sort", "DISTANCE")
             parameter("page", page)
             parameter("pageSize", pageSize)
+        }.body()
+    }
+
+    /** Métiers dont le libellé ressemble au texte (2 lettres au moins), pour le champ « Métier » de l'écran 14. */
+    suspend fun suggestions(text: String): SuggestionsDto = session.authorized { auth ->
+        client.get("/api/establishments/suggestions") {
+            auth()
+            parameter("q", text)
         }.body()
     }
 
@@ -52,6 +65,15 @@ class EstablishmentApi(private val session: SessionManager) {
     /** La fiche entreprise ; l'API note aussi la consultation dans l'historique du jeune. */
     suspend fun detail(siret: String): EstablishmentDetailDto = session.authorized { auth ->
         client.get("/api/establishments/$siret") { auth() }.body()
+    }
+
+    /**
+     * Les filtres en paramètres répétés (?sector=A&sector=B&job=X) : ils servent seulement à choisir
+     * les entreprises renvoyées, l'API ne les garde pas.
+     */
+    private fun HttpRequestBuilder.filters(filters: MapFilters) {
+        filters.sectors.sorted().forEach { parameter("sector", it) }
+        filters.jobs.sorted().forEach { parameter("job", it) }
     }
 
     /** En-tête Search-Bounds : « ouest,sud,est,nord » avec un point décimal. */

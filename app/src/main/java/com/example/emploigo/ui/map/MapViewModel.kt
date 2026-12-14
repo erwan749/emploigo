@@ -5,11 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.emploigo.AppGraph
 import com.example.emploigo.R
 import com.example.emploigo.data.EstablishmentRepository
+import com.example.emploigo.data.MapSource
+import com.example.emploigo.data.filters.FiltersStore
 import com.example.emploigo.data.model.EstablishmentName
 import com.example.emploigo.data.model.EstablishmentPoint
+import com.example.emploigo.data.model.MapFilters
 import com.example.emploigo.data.toLoadFailure
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,9 +39,13 @@ import org.maplibre.spatialk.geojson.Position
  * Ne dépend d'aucun objet d'interface MapLibre ni d'Android : la connexion et l'état du fond de
  * carte arrivent par des intents.
  */
-class MapViewModel(private val repository: EstablishmentRepository = AppGraph.establishments) : ViewModel() {
+class MapViewModel(
+    private val repository: MapSource = AppGraph.establishments,
+    private val filtersStore: FiltersStore = AppGraph.filters,
+) : ViewModel() {
 
-    private val _state = MutableStateFlow(MapUiState())
+    // Les filtres gardés sur l'appareil ; s'ils ne peuvent pas être lus, la carte démarre sans filtre.
+    private val _state = MutableStateFlow(MapUiState(filters = runCatching { filtersStore.read() }.getOrDefault(MapFilters())))
 
     /** État courant de la carte, en lecture seule. */
     val state: StateFlow<MapUiState> = _state.asStateFlow()
@@ -62,6 +70,9 @@ class MapViewModel(private val repository: EstablishmentRepository = AppGraph.es
 
     /** Chargement de la liste en cours : annulé si on recharge une autre zone. */
     private var listJob: Job? = null
+
+    /** Recherche de métiers en cours : annulée si le texte change (on attend la fin de la frappe). */
+    private var suggestionsJob: Job? = null
 
     /** Cœurs touchés dans la liste dont l'API n'a pas encore répondu : un second toucher est ignoré. */
     private val pendingFavorites = mutableSetOf<String>()
@@ -171,6 +182,38 @@ class MapViewModel(private val repository: EstablishmentRepository = AppGraph.es
 
             MapIntent.Retry -> retry()
 
+            MapIntent.FiltersClicked ->
+                _state.update { it.copy(filterSheet = FilterSheet(draft = it.filters)) }
+
+            MapIntent.FiltersDismissed -> {
+                suggestionsJob?.cancel()
+                _state.update { it.copy(filterSheet = null) }
+            }
+
+            is MapIntent.FilterSectorToggled -> updateSheet { it.copy(draft = it.draft.toggleSector(intent.code)) }
+
+            is MapIntent.FilterJobToggled -> {
+                val sheet = _state.value.filterSheet ?: return
+                val draft = sheet.draft.toggleJob(intent.label)
+                if (draft == sheet.draft) send(MapEffect.ShowMessage(R.string.filters_too_many_jobs))
+                else updateSheet { it.copy(draft = draft) }
+            }
+
+            is MapIntent.FilterJobQueryChanged -> searchJobs(intent.text)
+
+            MapIntent.FiltersResetClicked -> updateSheet { it.copy(draft = MapFilters()) }
+
+            MapIntent.FiltersApplied -> {
+                val sheet = _state.value.filterSheet ?: return
+                suggestionsJob?.cancel()
+                _state.update { it.copy(filterSheet = null) }
+                applyFilters(sheet.draft)
+            }
+
+            is MapIntent.ActiveFilterRemoved -> applyFilters(_state.value.filters.without(intent.filter))
+
+            MapIntent.AllFiltersCleared -> applyFilters(MapFilters())
+
             is MapIntent.ConnectivityChanged -> {
                 val wasOffline = !_state.value.isOnline
                 _state.update { it.copy(isOnline = intent.online) }
@@ -178,6 +221,44 @@ class MapViewModel(private val repository: EstablishmentRepository = AppGraph.es
                 if (intent.online && wasOffline) retry()
             }
         }
+    }
+
+    /**
+     * Change les filtres de la carte : ils sont gardés sur l'appareil (jamais sur le serveur), puis
+     * la carte et la liste se rechargent avec eux. Les points se rechargent d'eux-mêmes (ils suivent
+     * [MapUiState.filters]).
+     */
+    private fun applyFilters(filters: MapFilters) {
+        if (filters == _state.value.filters) return
+        // Si l'appareil refuse d'écrire, les filtres s'appliquent quand même pour cette session.
+        runCatching { filtersStore.save(filters) }
+        _state.update { it.copy(filters = filters) }
+        val current = _state.value
+        val bounds = current.list.bounds ?: current.visibleBounds
+        if (current.list.expanded && bounds != null) loadList(bounds, page = 0)
+        else _state.update { it.copy(list = CompanyList(position = it.list.position)) }
+    }
+
+    /** Propose des métiers pour le texte tapé, une fois la frappe arrêtée (300 ms). */
+    private fun searchJobs(text: String) {
+        suggestionsJob?.cancel()
+        val typed = text.trim()
+        if (typed.length < EstablishmentRepository.MIN_SUGGESTION_LENGTH) {
+            updateSheet { it.copy(jobQuery = text, suggestions = emptyList(), suggestionsLoading = false, suggestionsFailed = false) }
+            return
+        }
+        updateSheet { it.copy(jobQuery = text, suggestionsLoading = true, suggestionsFailed = false) }
+        suggestionsJob = viewModelScope.launch {
+            delay(SUGGESTION_DELAY_MS)
+            repository.suggestJobs(typed)
+                .onSuccess { jobs -> updateSheet { it.copy(suggestions = jobs, suggestionsLoading = false) } }
+                .onFailure { updateSheet { it.copy(suggestionsLoading = false, suggestionsFailed = true) } }
+        }
+    }
+
+    /** Modifie l'écran 14 seulement s'il est ouvert. */
+    private fun updateSheet(change: (FilterSheet) -> FilterSheet) {
+        _state.update { s -> s.filterSheet?.let { s.copy(filterSheet = change(it)) } ?: s }
     }
 
     /** Ouvre l'aperçu (écran 12) et charge la fiche de l'entreprise touchée. */
@@ -216,7 +297,7 @@ class MapViewModel(private val repository: EstablishmentRepository = AppGraph.es
             it.copy(list = list.copy(loading = true, failure = null))
         }
         listJob = viewModelScope.launch {
-            repository.page(bounds, page)
+            repository.page(bounds, page, filters = _state.value.filters)
                 .onSuccess { result ->
                     _state.update {
                         val known = it.list.items.map { item -> item.siret }.toSet()
@@ -309,17 +390,18 @@ class MapViewModel(private val repository: EstablishmentRepository = AppGraph.es
             }
         }
         viewModelScope.launch {
-            // Nouvelle zone visible, ou « Réessayer » : on (re)charge les points de la zone.
+            // Nouvelle zone visible, filtres changés ou « Réessayer » : on (re)charge les points de la zone.
             combine(
                 _state.map { it.visibleBounds }.filterNotNull().distinctUntilChanged(),
+                _state.map { it.filters }.distinctUntilChanged(),
                 reloadToken,
-            ) { bounds, _ -> bounds }
-                .collectLatest { bounds ->
+            ) { bounds, filters, _ -> bounds to filters }
+                .collectLatest { (bounds, filters) ->
                     _state.update { it.copy(isLoading = true) }
-                    repository.points(bounds)
+                    repository.points(bounds, filters)
                         .onSuccess { list ->
                             // Une liste vide est une zone sans entreprise : jamais une erreur.
-                            _state.update { it.copy(points = list, isLoading = false, companiesFailure = null) }
+                            _state.update { it.copy(points = list, isLoading = false, companiesFailure = null, pointsLoaded = true) }
                         }
                         .onFailure { e ->
                             // Les points déjà affichés restent : la carte reste utilisable.
@@ -336,6 +418,11 @@ class MapViewModel(private val repository: EstablishmentRepository = AppGraph.es
                 .distinctUntilChanged()
                 .collectLatest { candidates -> updateLabels(candidates) }
         }
+    }
+
+    private companion object {
+        /** Attente après la dernière lettre tapée avant de demander des métiers à l'API. */
+        const val SUGGESTION_DELAY_MS = 300L
     }
 
     /** Carré d'une distance approchée (longitude corrigée par la latitude) : suffit pour trier. */
