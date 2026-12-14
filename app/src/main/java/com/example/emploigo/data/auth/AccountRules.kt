@@ -1,0 +1,51 @@
+package com.example.emploigo.data.auth
+
+/**
+ * Règles de saisie du compte, identiques à celles de l'API (src/modules/auth/rules.js).
+ * Les deux côtés sont vérifiés par les mêmes cas : test/fixtures/password-rule-cases.json de l'API,
+ * copié dans app/src/test/resources (voir PasswordRuleTest).
+ */
+object AccountRules {
+    const val PASSWORD_MIN = 12
+    const val PASSWORD_MAX = 128
+
+    /** Les 5 critères affichés sous le champ mot de passe (écran 06), dans l'ordre de Figma. */
+    enum class PasswordCriterion { LENGTH, UPPERCASE, LOWERCASE, DIGIT, SPECIAL }
+
+    /**
+     * Les critères respectés. La longueur est comptée en unités UTF-16 (comme l'API) ; un caractère
+     * spécial est tout caractère qui n'est ni une lettre, ni un chiffre, ni une marque combinante.
+     */
+    fun passwordMet(password: String): Set<PasswordCriterion> {
+        val met = mutableSetOf<PasswordCriterion>()
+        if (password.length in PASSWORD_MIN..PASSWORD_MAX) met += PasswordCriterion.LENGTH
+        var index = 0
+        while (index < password.length) {
+            val codePoint = password.codePointAt(index)
+            index += Character.charCount(codePoint)
+            when (Character.getType(codePoint).toByte()) {
+                Character.UPPERCASE_LETTER -> met += PasswordCriterion.UPPERCASE
+                Character.LOWERCASE_LETTER -> met += PasswordCriterion.LOWERCASE
+                Character.DECIMAL_DIGIT_NUMBER -> met += PasswordCriterion.DIGIT
+                Character.TITLECASE_LETTER, Character.MODIFIER_LETTER, Character.OTHER_LETTER,
+                Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> Unit
+                else -> met += PasswordCriterion.SPECIAL
+            }
+        }
+        return met
+    }
+
+    fun passwordValid(password: String) = passwordMet(password).size == PasswordCriterion.entries.size
+
+    private val USERNAME = Regex("""^(?!.*\.\.)[A-Za-z0-9_.]{2,32}$""")
+
+    /** Pseudo : 2 à 32 lettres sans accent, chiffres, _ ou ., sans deux points de suite. */
+    fun usernameValid(username: String) = USERNAME.matches(username.trim())
+
+    private val EMAIL = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""")
+
+    fun emailValid(email: String) = email.trim().length <= 320 && EMAIL.matches(email.trim())
+
+    /** Les 6 chiffres du code, sans espaces ni tirets d'un copier-coller. */
+    fun codeDigits(input: String) = input.filter { it.isDigit() && it in '0'..'9' }.take(6)
+}

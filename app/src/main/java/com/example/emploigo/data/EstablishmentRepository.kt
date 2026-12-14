@@ -1,12 +1,13 @@
 package com.example.emploigo.data
 
+import com.example.emploigo.AppGraph
 import com.example.emploigo.data.model.EstablishmentName
 import com.example.emploigo.data.model.EstablishmentPoint
 import com.example.emploigo.data.remote.EstablishmentApi
 import kotlinx.coroutines.CancellationException
 import org.maplibre.spatialk.geojson.BoundingBox
 
-class EstablishmentRepository(private val api: EstablishmentApi = EstablishmentApi()) {
+class EstablishmentRepository(private val api: EstablishmentApi = EstablishmentApi(AppGraph.session)) {
     suspend fun points(box: BoundingBox): Result<List<EstablishmentPoint>> {
         return try{
              Result.success(api.points(box).items.map { it.toModel() })

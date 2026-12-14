@@ -6,14 +6,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-val devToken: String = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}.getProperty("DEV_TOKEN") ?: ""
 val apiUrl: String = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }.getProperty("API_BASE_URL") ?: ""
+// Connexion Google : identifiant du client OAuth « Web » (le même que GOOGLE_CLIENT_IDS de l'API).
+// Vide = le bouton « Continuer avec Google » affiche « pas encore disponible ».
+val googleWebClientId: String = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}.getProperty("GOOGLE_WEB_CLIENT_ID") ?: ""
 
 android {
     namespace = "com.example.emploigo"
@@ -36,11 +38,11 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
-            buildConfigField("String", "DEV_TOKEN", "\"$devToken\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         }
         release {
             buildConfigField("String", "API_BASE_URL", "\"https://api.example.com\"")
-            buildConfigField("String", "DEV_TOKEN", "\"\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -84,5 +86,8 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     implementation("com.google.android.gms:play-services-location:21.3.0")
 }
