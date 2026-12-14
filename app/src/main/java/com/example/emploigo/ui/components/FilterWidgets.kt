@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -89,7 +90,9 @@ fun FilterPill(label: String, onRemove: () -> Unit, modifier: Modifier = Modifie
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                // Largeur bornée plutôt que weight : dans une LazyRow la largeur est infinie et
+                // weight y donnerait 0 au texte (pastille réduite à sa croix).
+                modifier = Modifier.widthIn(max = PILL_TEXT_MAX_WIDTH),
             )
             Icon(Icons.Filled.Close, contentDescription = remove, tint = colors.onSelection, modifier = Modifier.size(16.dp))
         }
@@ -144,3 +147,6 @@ private fun FilterWidgetsPreview() {
         }
     }
 }
+
+/** Un libellé plus long que ça (métier ROME) finit par « … ». */
+private val PILL_TEXT_MAX_WIDTH = 220.dp
