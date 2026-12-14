@@ -1,0 +1,135 @@
+schema: spec-driven
+
+context: |
+  Langue : rédiger tous les artefacts en français. Garder seulement les mots-clés
+  SHALL / MUST que le format OpenSpec exige dans chaque exigence.
+
+  Projet : EmploiGo, serious game de recherche d'emploi pour la Mission Locale de
+  l'arrondissement de Dijon, « par les jeunes, pour les jeunes ». Principes :
+  accessibilité, inclusion, bienveillance, confidentialité.
+  Deux dépôts : ce dépôt contient l'app Android ; l'API vit dans un dépôt séparé
+  (../API). Le contrat openapi/openapi.yaml de l'API fait foi ; on ne modifie pas
+  l'API depuis une change de ce dépôt, on y signale le besoin.
+
+  Périmètre du MVP : chaque change s'y rattache explicitement.
+  - Compte : inscription (e-mail, pseudo, avatar parmi 3, code reçu par e-mail),
+    connexion, mot de passe oublié, modification du mot de passe, suppression du
+    compte.
+  - Carte des entreprises de Dijon et de l'agglomération, filtres combinables par
+    secteur et par métier, fiche entreprise (nom, adresse, secteur, métiers).
+  - Carnet de démarches : favoris, « Je veux contacter », « J'ai postulé »,
+    historique des entreprises consultées.
+  - Géolocalisation volontaire, jamais conservée.
+  Hors MVP (backlog) : administration, opportunités et événements, notifications,
+  missions, quêtes, progression et combats de boss, scénario du Professeur Boulot.
+  Toute demande qui y touche est signalée, pas réalisée.
+
+  Maquette de référence : Figma, cadre « Final v2 », écrans 01 à 24. Une change
+  cite les numéros d'écran qu'elle réalise : 04 Connexion, 05 Mot de passe oublié,
+  06 Créer un compte, 07 Saisis ton code, 08 Personnalise ton profil, 09 Choisis
+  ton avatar, 10 Carte, 11 Entreprises, 12 Aperçu entreprise, 13 Page entreprise,
+  14 Filtres, 15 Carnet de bord, 16 Mes démarches, 17 Mes favoris, 18 Mon profil,
+  20 Apparence, 21 Sécurité du compte, 21 bis Supprimer mon compte, 21 ter Modifier
+  mon mot de passe, 22 Paramètres, 23 Recherche, 24 Historique de recherche.
+
+  Android : Kotlin, Jetpack Compose, client HTTP Ktor, carte MapLibre avec les
+  styles OpenFreeMap. Architecture Screen – ViewModel – Data, organisée en Clean
+  Architecture :
+  - ui/<ecran> : <Ecran>Screen (composable sans logique : il reçoit un état et des
+    callbacks), <Ecran>Contract (état, intentions, effets) et <Ecran>ViewModel
+    (expose un StateFlow, traite les intentions).
+  - domain : modèles métier, interfaces de repository, cas d'usage. Kotlin pur :
+    aucun import android.*, androidx.*, Ktor ni DTO. Ce package se crée avec la
+    première change qui a une règle métier à porter ; les types partagés par ui et
+    data (ex. LoadFailure, modèles) y migrent alors.
+  - data : implémentations des repositories, API Ktor, DTO, mappers, session et
+    stockage chiffré.
+  - Règle de dépendance visée : ui -> domain <- data ; ui ne doit plus importer
+    data. Assemblage par injection par constructeur dans AppGraph ; pas de
+    framework d'injection sans décision consignée dans design.md.
+
+  Principes SOLID, appliqués ainsi :
+  - S : un ViewModel par écran (ou par parcours, comme l'inscription) ; un cas
+    d'usage = une action métier ; un repository par agrégat (compte, entreprises,
+    carnet).
+  - O : ajouter un écran, un filtre ou un statut sans réécrire l'existant
+    (sealed class / enum et when exhaustif plutôt que des drapeaux booléens).
+  - L : toute implémentation d'un repository, réelle ou fake de test, respecte le
+    même contrat, erreurs comprises.
+  - I : interfaces étroites découpées par besoin, pas de repository fourre-tout.
+  - D : ViewModels et cas d'usage dépendent d'abstractions, jamais de Ktor, du
+    Context Android ni d'une implémentation concrète.
+
+  Ressources : aucune valeur en dur dans un écran. Textes dans strings.xml,
+  dimensions dans dimens.xml, couleurs dans ui/theme/Color.kt exposées par
+  EmploiGoTheme.colors (doc/palettes.md). 4 thèmes : V2 sombre, V2 clair,
+  Mission Locale sombre, Mission Locale clair ; tout écran se vérifie dans les 4.
+  Conventions de nommage et de navigation : doc/conventions.md.
+
+  API (dépôt séparé) : Node.js, Express, REST documentée en OpenAPI, JWT,
+  mots de passe hachés en Argon2id, PostgreSQL avec PostGIS.
+
+  RGPD et sécurité dès la conception (guide RGPD du développeur de la CNIL) :
+  - La position de l'appareil n'est jamais envoyée à l'API ni stockée : elle sert
+    seulement à centrer la carte sur l'appareil. Permission demandée au moment de
+    l'usage, refus géré sans bloquer l'app.
+  - Minimisation : e-mail, pseudo et avatar seulement ; aucune donnée personnelle
+    dans les journaux ni dans les rapports de plantage.
+  - Suppression du compte : définitive 10 jours après la demande.
+  - accessToken en mémoire, refreshToken chiffré ; la déconnexion et la
+    suppression du compte effacent tout le stockage local.
+  - Messages d'erreur qui ne révèlent jamais si un compte existe.
+
+  Accessibilité : contentDescription sur toute icône porteuse de sens, cibles
+  tactiles d'au moins 48 dp, contrastes WCAG AA, tailles de texte en sp,
+  vocabulaire simple et bienveillant.
+
+  Organisation : une user story Azure DevOps = une change OpenSpec = une branche
+  feat/us-XX = une pull request Azure DevOps. Les commits citent le work item
+  (AB#XX).
+
+rules:
+  proposal:
+    - Citer la user story Azure DevOps (AB#XX), son libellé et la branche
+      feat/us-XX.
+    - Citer les écrans Figma « Final v2 » réalisés, par numéro et nom.
+    - Nommer le point du périmètre MVP couvert et lister ce qui est hors
+      périmètre.
+    - Indiquer l'impact RGPD (données collectées, conservées, supprimées) ou
+      écrire « aucun ».
+  specs:
+    - Reprendre chaque critère d'acceptation de la user story sous forme de
+      scénario.
+    - Décrire le comportement observé par le jeune, pas l'implémentation.
+    - Couvrir le cas nominal, l'erreur réseau ou API et, s'il y a lieu, le refus
+      de permission.
+  design:
+    - Répartir chaque classe créée ou modifiée par couche (ui, domain, data) et
+      vérifier la règle de dépendance.
+    - Justifier les principes SOLID en jeu et toute nouvelle dépendance Gradle.
+    - Citer les routes OpenAPI consommées ; un besoin d'évolution de l'API est
+      noté comme dépendance vers le dépôt API.
+    - Prévoir les états chargement, vide, erreur et hors ligne de l'écran.
+  tasks:
+    - Reprendre les fiches techniques de la user story dans le backlog Azure
+      DevOps.
+    - Prévoir un test par critère d'acceptation et nommer le critère dans la
+      tâche de test.
+    - Ordonner par couche - domain, puis data, puis ViewModel, puis Screen, puis
+      navigation.
+    - Terminer par une vérification dans les 4 thèmes, de l'accessibilité et du
+      RGPD.
+
+operations:
+  apply:
+    guidance:
+      - Travailler sur la branche feat/us-XX de la user story.
+      - Avant de cocher une tâche, vérifier que domain n'importe ni Android ni
+        Ktor et qu'aucun nouvel import de data n'apparaît dans ui.
+      - Lancer ./gradlew test assembleDebug avant de déclarer la change terminée.
+      - Ne jamais modifier le dépôt API depuis une change de ce dépôt.
+  archive:
+    guidance:
+      - Vérifier que chaque critère d'acceptation a son test et que tout écart
+        au périmètre MVP est consigné.
+skillsScope: project
