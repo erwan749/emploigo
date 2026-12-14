@@ -1,7 +1,10 @@
 package com.example.emploigo.ui.map
 
+import androidx.annotation.StringRes
 import com.example.emploigo.data.LoadFailure
+import com.example.emploigo.data.model.EstablishmentDetail
 import com.example.emploigo.data.model.EstablishmentPoint
+import com.example.emploigo.data.model.EstablishmentSummary
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -82,9 +85,23 @@ data class MapUiState(
     val isOnline: Boolean = true,
     /** Numéro de tentative du fond de carte : le changer force MapLibre à recharger le style. */
     val basemapAttempt: Int = 0,
-    /** Entreprise touchée sur la carte (son aperçu s'ouvrira dessus), ou `null`. */
-    val selectedSiret: String? = null,
+    /** Aperçu de l'entreprise touchée (écran 12), ou `null` s'il est fermé. */
+    val preview: EstablishmentPreview? = null,
+    /** Volet « Entreprises » (écrans 10 et 11) : replié ou déplié, et la liste chargée. */
+    val list: CompanyList = CompanyList(),
+    /** SIRET des favoris du jeune, partagés avec la fiche et Mes favoris. */
+    val favorites: Set<String> = emptySet(),
 ) {
+    /**
+     * Nombre affiché dans « Entreprises (N) » : le total de la liste si elle montre la zone visible,
+     * sinon le nombre de points de la zone (même chose, sans appel de plus).
+     */
+    val companyCount: Int
+        get() = list.total?.takeIf { list.bounds.sameZone(visibleBounds) } ?: points.size
+
+    /** Entreprise touchée sur la carte, ou `null`. */
+    val selectedSiret: String? get() = preview?.siret
+
     /**
      * L'erreur à afficher, ou `null`. Le fond de carte passe en premier : sans lui, les points
      * n'ont pas de sens. Sans connexion, le message parle de la connexion dans les deux cas.
@@ -107,6 +124,63 @@ data class MapUiState(
      * même si l'utilisateur incline la carte avec deux doigts.
      */
     val is3D: Boolean get() = pitch > 10.0
+}
+
+/**
+ * Volet « Aperçu entreprise » (écran 12) ouvert au toucher d'une entreprise.
+ * [detail] est null pendant le chargement ; [failure] dit pourquoi il a échoué.
+ */
+data class EstablishmentPreview(
+    val siret: String,
+    val detail: EstablishmentDetail? = null,
+    val failure: LoadFailure? = null,
+    /** Un ajout ou retrait de favori est en cours : les touchers suivants sont ignorés. */
+    val favoritePending: Boolean = false,
+)
+
+/**
+ * Liste du volet « Entreprises » : les entreprises de la zone visible, les plus proches du centre de
+ * l'écran d'abord, chargées page par page.
+ *
+ * @property position hauteur du volet : replié, à mi-hauteur ou complet.
+ * @property bounds zone dont la liste est chargée : si la carte a bougé depuis, on recharge.
+ * @property page dernière page reçue (-1 : rien encore).
+ */
+data class CompanyList(
+    val position: SheetPosition = SheetPosition.COLLAPSED,
+    val items: List<EstablishmentSummary> = emptyList(),
+    val total: Int? = null,
+    val page: Int = -1,
+    val hasMore: Boolean = false,
+    val loading: Boolean = false,
+    val failure: LoadFailure? = null,
+    val bounds: BoundingBox? = null,
+) {
+    /** Vrai si la liste se voit (volet à mi-hauteur ou complet). */
+    val expanded: Boolean get() = position != SheetPosition.COLLAPSED
+}
+
+/**
+ * Même zone, à 1 m près : au retour de la page entreprise, la carte recréée retrouve sa zone avec
+ * de minuscules écarts de calcul, qui ne doivent pas recharger la liste.
+ */
+fun BoundingBox?.sameZone(other: BoundingBox?): Boolean {
+    if (this == null || other == null) return this == other
+    val eps = 1e-5
+    return kotlin.math.abs(west - other.west) < eps && kotlin.math.abs(south - other.south) < eps &&
+        kotlin.math.abs(east - other.east) < eps && kotlin.math.abs(north - other.north) < eps
+}
+
+/** Les trois hauteurs du volet « Entreprises ». */
+enum class SheetPosition {
+    /** Poignée et « Entreprises (N) » seuls (écran 10). */
+    COLLAPSED,
+
+    /** Moitié de l'écran : la carte reste visible au-dessus de la liste. */
+    HALF,
+
+    /** Toute la hauteur sous l'en-tête (écran 11). */
+    FULL,
 }
 
 /** Entreprise affichée avec son nom sur la carte (la position est celle de l'entreprise). */
@@ -185,6 +259,36 @@ sealed interface MapIntent {
 
     /** La connexion internet de l'appareil a changé. */
     data class ConnectivityChanged(val online: Boolean) : MapIntent
+
+    /** Croix ou retour système sur l'aperçu. */
+    data object PreviewClosed : MapIntent
+
+    /** Cœur de l'aperçu. */
+    data object PreviewFavoriteToggled : MapIntent
+
+    /** « Réessayer » sur l'aperçu qui n'a pas pu se charger. */
+    data object PreviewRetry : MapIntent
+
+    /** « Voir l'entreprise → » : ouvrir la page entreprise (écran 13). */
+    data object PreviewOpenClicked : MapIntent
+
+    /** Le volet « Entreprises » s'est posé à une nouvelle hauteur (glissé, touché ou retour système). */
+    data class ListPositionChanged(val position: SheetPosition) : MapIntent
+
+    /** Toucher l'étiquette d'une entreprise : la page entreprise s'ouvre directement. */
+    data class LabelClicked(val siret: String) : MapIntent
+
+    /** La liste arrive près de sa fin : charger la page suivante. */
+    data object ListEndReached : MapIntent
+
+    /** « Réessayer » sous la liste qui n'a pas pu se charger. */
+    data object ListRetry : MapIntent
+
+    /** Toucher une ligne de la liste : la page entreprise s'ouvre directement (maquette). */
+    data class ListItemClicked(val siret: String) : MapIntent
+
+    /** Cœur d'une ligne de la liste. */
+    data class ListFavoriteToggled(val siret: String) : MapIntent
 }
 
 /**
@@ -219,4 +323,10 @@ sealed interface MapEffect {
 
     /** Lire la position une seule fois et y centrer la caméra. Rien n'est conservé. */
     data object CenterOnUser : MapEffect
+
+    /** Ouvrir la page entreprise (écran 13). La vue ajoute la position du jeune s'il l'a partagée. */
+    data class OpenEstablishment(val siret: String) : MapEffect
+
+    /** Message court en bas de l'écran (favori refusé par l'API…). */
+    data class ShowMessage(@StringRes val message: Int) : MapEffect
 }

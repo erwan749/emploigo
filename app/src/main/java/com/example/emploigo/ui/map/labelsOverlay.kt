@@ -1,11 +1,12 @@
 package com.example.emploigo.ui.map
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -23,12 +24,14 @@ private class Placed(val label: MapLabel, val x: Dp, val y: Dp)
  * Pose les étiquettes au-dessus de leur point.
  *
  * @param project convertit une position GPS en position écran (null si la carte n'est pas prête).
+ * @param onClick toucher une étiquette (ouvre la page entreprise).
  */
 @Composable
 fun LabelsOverlay(
     labels: List<MapLabel>,
     appTheme: AppTheme,
     project: (MapLabel) -> DpOffset?,
+    onClick: (MapLabel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Placement glouton : on garde une étiquette seulement si elle ne touche pas une déjà gardée.
@@ -44,23 +47,30 @@ fun LabelsOverlay(
         if (!overlaps) kept += Placed(label, x, y)
     }
 
-    Box(modifier.fillMaxSize()) {
-        for (item in kept) {
-            CompanyLabel(
-                label = item.label,
-                appTheme = appTheme,
-                avatarColor = groupColor(appTheme, item.label.sector),
-                modifier = Modifier.layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                    layout(0, 0) {
-                        // centré en x sur le point, bas de la carte à 11 dp au-dessus du point
-                        placeable.place(
-                            item.x.roundToPx() - placeable.width / 2,
-                            item.y.roundToPx() + (LABEL_H / 2).roundToPx() - placeable.height,
-                        )
-                    }
-                },
-            )
+    // Chaque étiquette est un vrai enfant, posé à sa place : sa zone de toucher est bien la sienne.
+    Layout(
+        modifier = modifier.fillMaxSize(),
+        content = {
+            for (item in kept) {
+                CompanyLabel(
+                    label = item.label,
+                    appTheme = appTheme,
+                    avatarColor = groupColor(appTheme, item.label.sector),
+                    modifier = Modifier.clickable(role = Role.Button) { onClick(item.label) },
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { i, placeable ->
+                val item = kept[i]
+                // centré en x sur le point, bas de la carte à 11 dp au-dessus du point
+                placeable.place(
+                    item.x.roundToPx() - placeable.width / 2,
+                    item.y.roundToPx() + (LABEL_H / 2).roundToPx() - placeable.height,
+                )
+            }
         }
     }
 }

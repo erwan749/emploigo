@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -16,12 +17,18 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.ViewInAr
-import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,6 +43,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.emploigo.ui.establishment.haversineMeters
+import com.example.emploigo.ui.components.MapBottomBar
+import kotlin.math.roundToInt
 import com.example.emploigo.R
 import com.example.emploigo.data.LoadFailure
 import com.example.emploigo.data.internetAvailability
@@ -102,6 +112,10 @@ fun MapScreen(
     appTheme: AppTheme,
     onThemeChange: (AppTheme) -> Unit,
     onLogoutClick: () -> Unit,
+    /** Ouvre la page entreprise (écran 13) ; latitude / longitude du jeune, ou null s'il ne l'a pas partagée. */
+    onOpenEstablishment: (siret: String, latitude: Double?, longitude: Double?) -> Unit,
+    /** Onglet « Carnet de bord » de la barre du bas (écran 15) ; même position que pour la fiche. */
+    onOpenLogbook: (latitude: Double?, longitude: Double?) -> Unit,
     viewModel: MapViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -120,6 +134,14 @@ fun MapScreen(
 
     val locationState = rememberLocationState()
     val permissionGranted = locationState.permission is LocationPermission.Granted
+    // Position du jeune seulement s'il l'a partagée : distances de l'aperçu et de la liste.
+    val userPosition = if (permissionGranted) locationState.lastLocation?.position else null
+    val snackbar = remember { SnackbarHostState() }
+    // Hauteur de l'en-tête « EMPLOI GO » : le volet déplié s'arrête juste dessous.
+    var headerHeight by remember { mutableIntStateOf(0) }
+    // Hauteur de la barre du bas (barre système comprise) : volet, contrôles et mentions se posent dessus.
+    var barHeight by remember { mutableIntStateOf(0) }
+    val barDp = with(LocalDensity.current) { barHeight.toDp() }
 
     val data = remember(state.points) { toFeatureCollection(state.points) }
 
@@ -128,7 +150,8 @@ fun MapScreen(
 
     val dynamic = rememberMapState(
         baseStyle = BaseStyle.Uri(styleUrl),
-        initialCameraPosition = CameraPosition(center = DIJON, zoom = DIJON_ZOOM, pitch = 0.0),
+        // Le ViewModel survit à la page entreprise : au retour, la carte reprend là où elle était.
+        initialCameraPosition = CameraPosition(center = state.center, zoom = state.zoom, pitch = state.pitch),
     ) {
         // 3D uniquement pour fiord : liberty a déjà sa propre couche "building-3d"
         if (palette.isDark) {
@@ -250,6 +273,11 @@ fun MapScreen(
                         else CameraUpdate(center = DIJON, zoom = DIJON_ZOOM)
                     )
                 }
+                is MapEffect.ShowMessage -> snackbar.showSnackbar(context.getString(effect.message))
+                is MapEffect.OpenEstablishment -> {
+                    // Position transmise seulement si le jeune l'a partagée : la fiche affiche alors la distance.
+                    onOpenEstablishment(effect.siret, userPosition?.latitude, userPosition?.longitude)
+                }
             }
             }
         }
@@ -329,8 +357,8 @@ fun MapScreen(
             lineHeight = 7.sp,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .navigationBarsPadding()
-                .padding(start = 6.dp, bottom = 2.dp),
+                // Au-dessus du volet « Entreprises » replié, lui-même posé sur la barre du bas.
+                .padding(start = 6.dp, bottom = barDp + 76.dp),
         )
 
         val viewport = dynamic.viewport
@@ -339,11 +367,20 @@ fun MapScreen(
                 labels = state.labels,
                 appTheme = appTheme,
                 project = { label -> dynamic.screenLocationFromPosition(label.position) },
+                onClick = { label -> viewModel.onIntent(MapIntent.LabelClicked(label.siret)) },
             )
         }
 
         Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
-            EmploiGoHeader(appTheme = appTheme, onThemeChange = onThemeChange)
+            EmploiGoHeader(
+                appTheme = appTheme,
+                onThemeChange = onThemeChange,
+                modifier = Modifier.onSizeChanged { headerHeight = it.height },
+            )
+            // Provisoire, en attendant l'écran Paramètres (22) et la barre de navigation.
+            TextButton(onClick = onLogoutClick, modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
+                Text("Se déconnecter", color = palette.text, fontSize = 12.sp)
+            }
             state.error?.let { error ->
                 MapErrorMessage(
                     error = error,
@@ -354,11 +391,11 @@ fun MapScreen(
             }
         }
 
-        Column(
+        // Contrôles masqués quand la liste couvre le bas de la carte.
+        if (!state.list.expanded) Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 12.dp, bottom = 120.dp),
+                .padding(end = 12.dp, bottom = barDp + 88.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             MapControlButton(Icons.Outlined.MyLocation, stringResource(R.string.map_recenter), appTheme,
@@ -375,15 +412,44 @@ fun MapScreen(
             )
         }
 
-        Button(
-            onClick = onLogoutClick,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-        ) {
-            Text("Se déconnecter")
+        MapBottomBar(
+            onLogbook = { onOpenLogbook(userPosition?.latitude, userPosition?.longitude) },
+            onSearch = null,
+            onSettings = null,
+            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
+        )
+
+        val preview = state.preview
+        if (preview == null) {
+            // Retour système sur la liste dépliée : on la replie au lieu de quitter la carte.
+            BackHandler(enabled = state.list.expanded) { viewModel.onIntent(MapIntent.ListPositionChanged(SheetPosition.COLLAPSED)) }
+            val topPadding = with(LocalDensity.current) { headerHeight.toDp() }
+            CompaniesSheet(
+                list = state.list,
+                count = state.companyCount,
+                favorites = state.favorites,
+                userPosition = userPosition,
+                onIntent = viewModel::onIntent,
+                // Toute la place entre l'en-tête et la barre du bas ; le volet glisse dedans.
+                modifier = Modifier.fillMaxSize().padding(top = topPadding, bottom = barDp),
+            )
+        } else {
+            // Retour système : ferme l'aperçu au lieu de quitter la carte.
+            BackHandler { viewModel.onIntent(MapIntent.PreviewClosed) }
+            val user = userPosition
+            val target = preview.detail?.let { d -> d.latitude?.let { lat -> d.longitude?.let { lng -> lat to lng } } }
+            val distance = if (user != null && target != null) {
+                haversineMeters(user.latitude, user.longitude, target.first, target.second).roundToInt()
+            } else null
+            EstablishmentPreviewSheet(
+                preview = preview,
+                distanceMeters = distance,
+                onIntent = viewModel::onIntent,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
+
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = barDp + 80.dp))
     }
 }
 
@@ -466,7 +532,9 @@ private fun MapScreenPreview() {
         MapScreen(
             appTheme = AppTheme.ML_SOMBRE,
             onThemeChange = {},
-            onLogoutClick = {}
+            onLogoutClick = {},
+            onOpenLogbook = { _, _ -> },
+            onOpenEstablishment = { _, _, _ -> },
         )
     }
 }
