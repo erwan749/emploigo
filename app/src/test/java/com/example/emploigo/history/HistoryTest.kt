@@ -172,13 +172,6 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `ecran 23 - la barre de recherche ouvre la recherche de la carte`() = runTest(main.dispatcher) {
-        val vm = viewModel()
-        vm.onIntent(HistoryIntent.SearchFieldClicked)
-        assertEquals(HistoryEffect.OpenMapSearch, vm.effects.first())
-    }
-
-    @Test
     fun `ecran 23 - les entreprises dans l'ordre, toutes rubriques confondues`() {
         repository.load = HistoryLoadResult.Loaded(
             HistoryPage(listOf(entry("1", "TechNova"), entry("2", "AutoPro", Instant.parse("2026-11-01T10:00:00Z"))), 0, 2),

@@ -35,7 +35,8 @@ class HistoryRepositoryImpl(private val api: HistoryApi) : HistoryRepository {
     }
 }
 
-private fun Exception.toFailureReason(): FailureReason = when {
+/** Erreur d'appel à l'API traduite pour le domain (partagée avec la recherche d'entreprises). */
+internal fun Exception.toFailureReason(): FailureReason = when {
     this is NotSignedInException -> FailureReason.SIGNED_OUT
     this is ResponseException && response.status == HttpStatusCode.Unauthorized -> FailureReason.SIGNED_OUT
     this is ResponseException && response.status == HttpStatusCode.TooManyRequests -> FailureReason.RATE_LIMITED

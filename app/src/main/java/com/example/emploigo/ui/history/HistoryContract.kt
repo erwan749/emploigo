@@ -41,8 +41,6 @@ sealed interface HistoryIntent {
     data object BackClicked : HistoryIntent
     /** Écran 23 : « Voir tout l'historique ». */
     data object SeeAllClicked : HistoryIntent
-    /** Écran 23 : la barre « Entreprise, métier, secteur… ». */
-    data object SearchFieldClicked : HistoryIntent
 }
 
 sealed interface HistoryEffect {
@@ -50,5 +48,4 @@ sealed interface HistoryEffect {
     data class OpenEstablishment(val siret: String) : HistoryEffect
     data class ShowMessage(@StringRes val text: Int) : HistoryEffect
     data object OpenFullHistory : HistoryEffect
-    data object OpenMapSearch : HistoryEffect
 }

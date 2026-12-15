@@ -83,7 +83,6 @@ fun HistoryRoute(
     onBack: () -> Unit,
     onOpenEstablishment: (String) -> Unit,
     onOpenFullHistory: () -> Unit = {},
-    onOpenMapSearch: () -> Unit = {},
     /** Écran 24 (tout l'historique) par défaut ; l'écran 23 Recherche passe le sien. */
     content: @Composable (HistoryUiState, (HistoryIntent) -> Unit) -> Unit = { state, onIntent -> HistoryScreen(state, appTheme, onIntent) },
 ) {
@@ -99,7 +98,6 @@ fun HistoryRoute(
                 is HistoryEffect.OpenEstablishment -> onOpenEstablishment(effect.siret)
                 is HistoryEffect.ShowMessage -> snackbar.showSnackbar(context.getString(effect.text))
                 HistoryEffect.OpenFullHistory -> onOpenFullHistory()
-                HistoryEffect.OpenMapSearch -> onOpenMapSearch()
             }
         }
     }

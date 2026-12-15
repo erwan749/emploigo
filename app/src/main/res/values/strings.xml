@@ -168,6 +168,15 @@
     <string name="search_recent">Recherches récentes</string>
     <string name="search_recent_empty">Aucune entreprise consultée pour l’instant. Ouvre la page d’une entreprise depuis la carte : elle apparaîtra ici.</string>
     <string name="search_see_all">Voir tout l’historique</string>
+    <string name="search_clear">Effacer la recherche</string>
+    <string name="search_results">Entreprises trouvées</string>
+    <plurals name="search_results_more">
+        <item quantity="one">%1$d autre entreprise correspond : précise ta recherche pour la trouver.</item>
+        <item quantity="other">%1$d autres entreprises correspondent : précise ta recherche pour les trouver.</item>
+    </plurals>
+    <string name="search_no_result">Aucune entreprise ne correspond à « %1$s ». Vérifie l’orthographe ou essaie un autre mot.</string>
+    <string name="search_error_title">Recherche impossible</string>
+    <string name="search_error">La recherche n’a pas pu aboutir.</string>
     <string name="history_title">Historique</string>
     <string name="history_subtitle">Les entreprises que tu as consultées</string>
     <string name="history_today">Aujourd’hui</string>

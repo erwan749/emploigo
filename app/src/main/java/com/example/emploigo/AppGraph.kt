@@ -24,6 +24,9 @@ import com.example.emploigo.domain.account.SessionEndNotices
 import com.example.emploigo.data.history.HistoryApi
 import com.example.emploigo.data.history.HistoryRepositoryImpl
 import com.example.emploigo.domain.history.HistoryRepository
+import com.example.emploigo.data.search.CompanySearchImpl
+import com.example.emploigo.data.remote.EstablishmentApi
+import com.example.emploigo.domain.search.CompanySearch
 
 /**
  * Les objets partagés par toute l'app, créés une fois au démarrage ([EmploiGoApp]).
@@ -52,6 +55,9 @@ object AppGraph {
         private set
     lateinit var requestAccountDeletion: RequestAccountDeletion
         private set
+    /** Recherche d'entreprises de l'écran 23 (US 77). */
+    lateinit var companySearch: CompanySearch
+        private set
     /** Historique des entreprises consultées (US 77). */
     lateinit var history: HistoryRepository
         private set
@@ -75,5 +81,6 @@ object AppGraph {
         changePassword = ChangePassword(account)
         requestAccountDeletion = RequestAccountDeletion(account)
         history = HistoryRepositoryImpl(HistoryApi(client, session))
+        companySearch = CompanySearchImpl(EstablishmentApi(session))
     }
 }

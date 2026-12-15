@@ -40,10 +40,8 @@ import com.example.emploigo.ui.history.HistoryRoute
 import com.example.emploigo.ui.logbook.FavoritesRoute
 import com.example.emploigo.ui.logbook.LogbookRoute
 import com.example.emploigo.ui.login.LoginScreen
-import com.example.emploigo.ui.map.MapIntent
 import com.example.emploigo.ui.map.MapScreen
-import com.example.emploigo.ui.map.MapViewModel
-import com.example.emploigo.ui.search.SearchScreen
+import com.example.emploigo.ui.search.SearchRoute
 import com.example.emploigo.ui.security.SecurityScreen
 import com.example.emploigo.ui.security.password.ChangePasswordScreen
 import com.example.emploigo.ui.settings.SettingsSheet
@@ -92,13 +90,6 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
             popUpTo(Routes.MAP)
             launchSingleTop = true
         }
-    }
-    // Barre de l'écran 23 : retour à la carte, feuille de recherche (métier, secteur) ouverte.
-    val mapViewModel: MapViewModel? = mapEntry?.let { viewModel(viewModelStoreOwner = it) }
-    val openMapSearch = {
-        navController.popBackStack(Routes.MAP, inclusive = false)
-        mapViewModel?.onIntent(MapIntent.FiltersClicked)
-        Unit
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -190,16 +181,15 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
             composable(Routes.SEARCH, arguments = positionArguments()) { entry ->
                 val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
                 val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
-                HistoryRoute(
-                    viewModel = viewModel(),
+                SearchRoute(
+                    historyViewModel = viewModel(),
+                    searchViewModel = viewModel(),
                     appTheme = appTheme,
                     onBack = { navController.navigateUp() },
                     onOpenEstablishment = { siret ->
                         navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
                     },
                     onOpenFullHistory = { navController.navigate(Routes.history(lat, lng)) { launchSingleTop = true } },
-                    onOpenMapSearch = openMapSearch,
-                    content = { state, onIntent -> SearchScreen(state, appTheme, onIntent) },
                 )
             }
             composable(Routes.HISTORY, arguments = positionArguments()) { entry ->
