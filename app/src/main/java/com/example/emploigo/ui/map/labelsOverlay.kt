@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.example.emploigo.ui.theme.AppTheme
+import com.example.emploigo.ui.theme.EmploiGoColors
+import com.example.emploigo.ui.theme.EmploiGoTheme
 
 // Taille approximative d'une étiquette, juste pour détecter les chevauchements.
 private val LABEL_W = 170.dp
@@ -55,7 +57,7 @@ fun LabelsOverlay(
                 CompanyLabel(
                     label = item.label,
                     appTheme = appTheme,
-                    avatarColor = groupColor(appTheme, item.label.sector),
+                    avatarColor = groupColor(EmploiGoTheme.colors, item.label.sector),
                     modifier = Modifier.clickable(role = Role.Button) { onClick(item.label) },
                 )
             }
@@ -75,9 +77,9 @@ fun LabelsOverlay(
     }
 }
 
-private fun groupColor(theme: AppTheme, sector: String): Color = when (entrepriseGroup(sector)) {
-    0 -> theme.palette.company1
-    1 -> theme.palette.company2
-    2 -> theme.palette.company3
-    else -> theme.palette.company4
+private fun groupColor(colors: EmploiGoColors, sector: String): Color = when (entrepriseGroup(sector)) {
+    0 -> colors.company1
+    1 -> colors.company2
+    2 -> colors.company3
+    else -> colors.company4
 }

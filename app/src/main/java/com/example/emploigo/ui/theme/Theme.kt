@@ -7,13 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.example.emploigo.data.accessibility.AccessibilitySettings
+import com.example.emploigo.data.accessibility.ReadingFont
 
 /** Les 4 thèmes disponibles (un par palette). `label` est affiché dans le sélecteur. */
 enum class AppTheme(val label: String, val palette: EmploiGoColors) {
-    V2_SOMBRE("V2 · Sombre", V2SombreColors),
-    V2_CLAIR("V2 · Clair", V2ClairColors),
-    ML_SOMBRE("Mission Locale · Sombre", MlSombreColors),
-    ML_CLAIR("Mission Locale · Clair", MlClairColors),
+    V2_SOMBRE("Saphir · Sombre", V2SombreColors),
+    V2_CLAIR("Saphir · Clair", V2ClairColors),
+    ML_SOMBRE("Ruby · Sombre", MlSombreColors),
+    ML_CLAIR("Ruby · Clair", MlClairColors),
 }
 
 val LocalEmploiGoColors = staticCompositionLocalOf { MlSombreColors }
@@ -29,9 +33,14 @@ object EmploiGoTheme {
 @Composable
 fun EmploiGoTheme(
     appTheme: AppTheme = AppTheme.ML_SOMBRE,
+    accessibility: AccessibilitySettings = AccessibilitySettings(),
     content: @Composable () -> Unit,
 ) {
-    val c = appTheme.palette
+    val c = appTheme.palette.adaptedFor(accessibility.activeColorBlindness)
+    // « Taille du texte » : s'ajoute au réglage de taille d'Android.
+    val density = LocalDensity.current
+    val scaledDensity = Density(density.density, density.fontScale * accessibility.textSize.scale)
+    val readingFont = if (accessibility.font == ReadingFont.DYSLEXIA) LexendFamily else InterFamily
 
     // Pont vers Material 3 : les composants Material (Button, Text...) reprennent nos couleurs.
     val materialColors = if (c.isDark) {
@@ -76,7 +85,11 @@ fun EmploiGoTheme(
         )
     }
 
-    CompositionLocalProvider(LocalEmploiGoColors provides c) {
+    CompositionLocalProvider(
+        LocalEmploiGoColors provides c,
+        LocalDensity provides scaledDensity,
+        LocalReadingFont provides readingFont,
+    ) {
         MaterialTheme(
             colorScheme = materialColors,
             typography = Typography, // défini dans Type.kt

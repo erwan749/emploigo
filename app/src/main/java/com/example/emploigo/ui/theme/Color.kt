@@ -203,3 +203,22 @@ val MlClairColors = EmploiGoColors(
     company3 = Color(0xFFA4135B),
     company4 = Color(0xFFF0900F),
 )
+// ---------------------------------------------------------------------------
+// Mode daltonien (écran 20, « Palette adaptée ») : les 4 couleurs des groupes d'entreprises
+// (étiquettes et points de la carte, logos) sont remplacées par une palette lisible.
+// ---------------------------------------------------------------------------
+fun colorBlindGroupColors(type: com.example.emploigo.data.accessibility.ColorBlindness): List<Color> = when (type) {
+    com.example.emploigo.data.accessibility.ColorBlindness.PROTANOPIA ->
+        listOf(Color(0xFF0072B2), Color(0xFFE69F00), Color(0xFFF0E442), Color(0xFF56B4E9))
+    com.example.emploigo.data.accessibility.ColorBlindness.DEUTERANOPIA ->
+        listOf(Color(0xFF0072B2), Color(0xFFE69F00), Color(0xFFCC79A7), Color(0xFF56B4E9))
+    com.example.emploigo.data.accessibility.ColorBlindness.TRITANOPIA ->
+        listOf(Color(0xFFD55E00), Color(0xFF009E73), Color(0xFFCC79A7), Color(0xFF6B6B6B))
+}
+
+/** La palette, avec les couleurs de groupes adaptées si un mode daltonien est actif. */
+fun EmploiGoColors.adaptedFor(type: com.example.emploigo.data.accessibility.ColorBlindness?): EmploiGoColors {
+    if (type == null) return this
+    val (c1, c2, c3, c4) = colorBlindGroupColors(type)
+    return copy(company1 = c1, company2 = c2, company3 = c3, company4 = c4)
+}

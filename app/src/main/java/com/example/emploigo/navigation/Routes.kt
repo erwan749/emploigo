@@ -31,6 +31,10 @@ object Routes {
     private fun withPosition(base: String, latitude: Double?, longitude: Double?): String =
         if (latitude == null || longitude == null) base else "$base?lat=$latitude&lng=$longitude"
 
+    /** Écran 20 « Apparence », ouvert depuis la feuille Paramètres. */
+    const val APPEARANCE = "appearance"
+    const val PROFILE = "profile"
+
     // Sécurité du compte (US 31) : écran 21, puis 21 ter. La feuille 21 bis s'ouvre sur 21.
     const val SECURITY = "security"
     const val SECURITY_PASSWORD = "security/password"

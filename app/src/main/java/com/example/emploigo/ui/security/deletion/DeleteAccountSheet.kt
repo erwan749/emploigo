@@ -20,7 +20,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import com.example.emploigo.ui.components.EmploiGoSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -31,10 +31,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -84,13 +84,8 @@ fun DeleteAccountSheet(onDismiss: () -> Unit, viewModel: DeleteAccountViewModel 
             onDismiss()
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = dismiss,
-        sheetState = sheetState,
-        // La surface ML sombre est translucide : on la rend opaque sur le fond de l'app.
-        containerColor = EmploiGoTheme.colors.surface.compositeOver(EmploiGoTheme.colors.bg),
-        scrimColor = EmploiGoTheme.colors.scrim,
-    ) {
+    // Pas de poignée sur la maquette 21 bis.
+    EmploiGoSheet(onDismissRequest = dismiss, sheetState = sheetState) {
         DeleteAccountContent(state, viewModel::onIntent, onCancel = dismiss)
     }
 }
@@ -104,7 +99,7 @@ fun DeleteAccountContent(state: DeleteAccountUiState, onIntent: (DeleteAccountIn
             .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = dimensionResource(R.dimen.sheet_padding))
-            .padding(bottom = dimensionResource(R.dimen.sheet_bottom_gap)),
+            .padding(top = 28.dp, bottom = dimensionResource(R.dimen.sheet_bottom_gap)),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.item_gap)),
     ) {
         Text(

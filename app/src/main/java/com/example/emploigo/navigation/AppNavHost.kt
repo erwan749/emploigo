@@ -1,6 +1,15 @@
 package com.example.emploigo.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -9,14 +18,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.emploigo.AppGraph
+import com.example.emploigo.ui.appearance.AppearanceRoute
+import com.example.emploigo.ui.profile.ProfileRoute
+import com.example.emploigo.ui.components.BottomTab
+import com.example.emploigo.ui.components.MapBottomBar
 import com.example.emploigo.ui.establishment.EstablishmentRoute
 import com.example.emploigo.ui.establishment.EstablishmentViewModel
 import com.example.emploigo.ui.logbook.FavoritesRoute
@@ -30,9 +47,7 @@ import com.example.emploigo.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppNavHost(appTheme: AppTheme,
-               onThemeChange: (AppTheme) -> Unit,
-){
+fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
     val navController = rememberNavController()
     val session = AppGraph.session
     val signedIn by session.signedIn.collectAsState()
@@ -49,93 +64,168 @@ fun AppNavHost(appTheme: AppTheme,
         if (!signedIn && !public) navController.goToLogin()
     }
 
-    NavHost(navController = navController, startDestination = startDestination) {
-        composable(Routes.LOGIN) {
-            LoginScreen(
-                onSignedIn = { navController.goToMap() },
-                onSignup = { navController.navigate(Routes.SIGNUP) },
-                onGoogleProfileRequired = { registrationId -> navController.navigate(Routes.googleProfile(registrationId)) },
-            )
+    // Feuille 22 « Paramètres » : ouverte par l'onglet de la barre du bas, depuis n'importe quel écran.
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    // Barre du bas sur tous les écrans connectés. La carte la place elle-même, sous son volet.
+    val showBar = signedIn && !Routes.isPublic(route) && route != Routes.MAP
+    // Entrée « carte » de la pile : tant qu'elle existe, la carte reste dessinée sous les autres
+    // écrans. Sans ça, elle était recréée (style et tuiles rechargés) à chaque retour.
+    val backStack by navController.currentBackStack.collectAsState()
+    val mapEntry = backStack.lastOrNull { it.destination.route == Routes.MAP }
+    val onMap = route == Routes.MAP
+    val openLogbook = { lat: Double?, lng: Double? ->
+        // Onglet : on repart de la carte, pour ne pas empiler les carnets de bord.
+        navController.navigate(Routes.logbook(lat, lng)) {
+            popUpTo(Routes.MAP)
+            launchSingleTop = true
         }
-        signupGraph(navController, onSignedIn = { navController.goToMap() })
-        composable(Routes.MAP) {
-            var showSettings by rememberSaveable { mutableStateOf(false) }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+    if (signedIn && mapEntry != null) {
+        // Le ViewModel de la carte reste lié à son entrée : il disparaît à la déconnexion.
+        CompositionLocalProvider(LocalViewModelStoreOwner provides mapEntry) {
             MapScreen(
                 appTheme = appTheme,
-                onThemeChange = onThemeChange,
-                onLogoutClick = { scope.launch { session.logout() } },
+                onToggleThemeMode = onToggleThemeMode,
                 onOpenEstablishment = { siret, lat, lng ->
                     navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
                 },
-                onOpenLogbook = { lat, lng -> navController.navigate(Routes.logbook(lat, lng)) { launchSingleTop = true } },
+                onOpenLogbook = openLogbook,
                 onSettingsClick = { showSettings = true },
+                visible = onMap,
             )
-            if (showSettings) {
-                SettingsSheet(
-                    onDismiss = { showSettings = false },
-                    onSecurity = {
-                        showSettings = false
-                        navController.navigate(Routes.SECURITY)
-                    },
-                    onLogout = {
-                        showSettings = false
-                        scope.launch { session.logout() }
+        }
+    }
+    // Un autre écran par-dessus : il capte tous les touchers, la carte dessous n'en reçoit aucun.
+    Column(Modifier.fillMaxSize().then(if (onMap) Modifier else Modifier.blockTouches())) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            // Pas de fondu entre écrans : la carte (surface OpenGL) dessous clignotait pendant l'animation.
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+            // Barre affichée : c'est elle qui prend la place de la barre de navigation du système.
+            modifier = Modifier.weight(1f).then(if (showBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+        ) {
+            composable(Routes.LOGIN) {
+                LoginScreen(
+                    onSignedIn = { navController.goToMap() },
+                    onSignup = { navController.navigate(Routes.SIGNUP) },
+                    onGoogleProfileRequired = { registrationId -> navController.navigate(Routes.googleProfile(registrationId)) },
+                )
+            }
+            signupGraph(navController, onSignedIn = { navController.goToMap() })
+            // La carte est dessinée sous le NavHost (voir plus haut) : rien à afficher ici.
+            composable(Routes.MAP) {}
+            composable(Routes.APPEARANCE) {
+                AppearanceRoute(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.PROFILE) {
+                ProfileRoute(appTheme = appTheme, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.SECURITY) { entry ->
+                val handle = entry.savedStateHandle
+                val passwordChanged by handle.getStateFlow(PASSWORD_CHANGED_KEY, false).collectAsState()
+                SecurityScreen(
+                    onBack = { navController.popBackStack() },
+                    onChangePassword = { navController.navigate(Routes.SECURITY_PASSWORD) },
+                    passwordChanged = passwordChanged,
+                    onPasswordChangedShown = { handle[PASSWORD_CHANGED_KEY] = false },
+                )
+            }
+            composable(Routes.SECURITY_PASSWORD) {
+                ChangePasswordScreen(
+                    onBack = { navController.popBackStack() },
+                    onDone = {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(PASSWORD_CHANGED_KEY, true)
+                        navController.popBackStack()
                     },
                 )
             }
+            composable(Routes.LOGBOOK, arguments = positionArguments()) { entry ->
+                val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+                val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+                LogbookRoute(
+                    viewModel = viewModel(),
+                    onBack = { navController.navigateUp() },
+                    onOpenFavorites = { navController.navigate(Routes.favorites(lat, lng)) { launchSingleTop = true } },
+                )
+            }
+            composable(Routes.FAVORITES, arguments = positionArguments()) { entry ->
+                val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+                val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+                FavoritesRoute(
+                    viewModel = viewModel(),
+                    appTheme = appTheme,
+                    onBack = { navController.navigateUp() },
+                    onOpenEstablishment = { siret ->
+                        navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
+                    },
+                )
+            }
+            // Page entreprise empilée sur la carte : retour = la carte telle qu'on l'a laissée.
+            composable(
+                Routes.ESTABLISHMENT,
+                arguments = listOf(
+                    navArgument(EstablishmentViewModel.ARG_SIRET) { type = NavType.StringType },
+                    navArgument(EstablishmentViewModel.ARG_LATITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument(EstablishmentViewModel.ARG_LONGITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) {
+                EstablishmentRoute(viewModel = viewModel(), appTheme = appTheme, onBack = { navController.navigateUp() })
+            }
         }
-        composable(Routes.SECURITY) { entry ->
-            val handle = entry.savedStateHandle
-            val passwordChanged by handle.getStateFlow(PASSWORD_CHANGED_KEY, false).collectAsState()
-            SecurityScreen(
-                onBack = { navController.popBackStack() },
-                onChangePassword = { navController.navigate(Routes.SECURITY_PASSWORD) },
-                passwordChanged = passwordChanged,
-                onPasswordChangedShown = { handle[PASSWORD_CHANGED_KEY] = false },
+        if (showBar) {
+            MapBottomBar(
+                selected = bottomTabOf(route),
+                onLogbook = { openLogbook(null, null) },
+                // La carte est toujours au fond de la pile : on y revient en fermant les écrans au-dessus.
+                onMap = { navController.popBackStack(Routes.MAP, inclusive = false) },
+                onSearch = null,
+                onSettings = { showSettings = true },
             )
-        }
-        composable(Routes.SECURITY_PASSWORD) {
-            ChangePasswordScreen(
-                onBack = { navController.popBackStack() },
-                onDone = {
-                    navController.previousBackStackEntry?.savedStateHandle?.set(PASSWORD_CHANGED_KEY, true)
-                    navController.popBackStack()
-                },
-            )
-        }
-        composable(Routes.LOGBOOK, arguments = positionArguments()) { entry ->
-            val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
-            val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
-            LogbookRoute(
-                viewModel = viewModel(),
-                onBack = { navController.navigateUp() },
-                onOpenFavorites = { navController.navigate(Routes.favorites(lat, lng)) { launchSingleTop = true } },
-            )
-        }
-        composable(Routes.FAVORITES, arguments = positionArguments()) { entry ->
-            val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
-            val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
-            FavoritesRoute(
-                viewModel = viewModel(),
-                appTheme = appTheme,
-                onBack = { navController.navigateUp() },
-                onOpenEstablishment = { siret ->
-                    navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
-                },
-            )
-        }
-        // Page entreprise empilée sur la carte : retour = la carte telle qu'on l'a laissée.
-        composable(
-            Routes.ESTABLISHMENT,
-            arguments = listOf(
-                navArgument(EstablishmentViewModel.ARG_SIRET) { type = NavType.StringType },
-                navArgument(EstablishmentViewModel.ARG_LATITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
-                navArgument(EstablishmentViewModel.ARG_LONGITUDE) { type = NavType.StringType; nullable = true; defaultValue = null },
-            ),
-        ) {
-            EstablishmentRoute(viewModel = viewModel(), appTheme = appTheme, onBack = { navController.navigateUp() })
         }
     }
+    }
+
+    if (showSettings && signedIn) {
+        SettingsSheet(
+            onDismiss = { showSettings = false },
+            onProfile = {
+                showSettings = false
+                navController.navigate(Routes.PROFILE) { launchSingleTop = true }
+            },
+            onAppearance = {
+                showSettings = false
+                navController.navigate(Routes.APPEARANCE) { launchSingleTop = true }
+            },
+            onSecurity = {
+                showSettings = false
+                navController.navigate(Routes.SECURITY) { launchSingleTop = true }
+            },
+            onLogout = {
+                showSettings = false
+                scope.launch { session.logout() }
+            },
+        )
+    }
+}
+
+/** Onglet en couleur d'accent selon l'écran affiché. */
+private fun bottomTabOf(route: String?): BottomTab? = when (route) {
+    Routes.MAP -> BottomTab.MAP
+    Routes.LOGBOOK, Routes.FAVORITES -> BottomTab.LOGBOOK
+    Routes.APPEARANCE, Routes.PROFILE, Routes.SECURITY, Routes.SECURITY_PASSWORD -> BottomTab.SETTINGS
+    else -> null
+}
+
+/** Rend la zone « touchable » : les touchers ne passent plus à ce qui est dessous (la carte). */
+private fun Modifier.blockTouches() = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent() }
 }
 
 /** lat / lng facultatifs : la position du jeune, seulement s'il l'a partagée sur la carte. */

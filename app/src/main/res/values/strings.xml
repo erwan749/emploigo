@@ -133,7 +133,8 @@
     <string name="companies_error_offline">Pas de connexion : la liste n’a pas pu se charger.</string>
     <string name="row_distance">à %1$s</string>
     <!-- Barre du bas de la carte -->
-    <string name="nav_logbook">Carnet de bord</string>
+    <string name="nav_logbook">Favoris</string>
+    <string name="nav_map">Carte</string>
     <string name="nav_search">Recherche</string>
     <string name="nav_settings">Paramètres</string>
     <!-- Carnet de bord (écran 15) et Mes favoris (écran 17) -->
@@ -180,7 +181,6 @@
     <string name="geolocation_unavailable">Ta position est introuvable (signal faible ou GPS coupé). La carte reste utilisable.</string>
 
     <!-- Paramètres (écran 22, groupe Compte) et sécurité du compte (21, 21 bis, 21 ter) : US 31 -->
-    <string name="settings_open">Paramètres</string>
     <string name="settings_title">Paramètres</string>
     <string name="settings_close">Fermer</string>
     <string name="settings_group_account">COMPTE</string>
@@ -219,4 +219,46 @@
 
     <string name="login_notice_deletion_title">Demande de suppression enregistrée</string>
     <string name="login_notice_deletion">Ton compte sera supprimé définitivement le %1$s. Connecte-toi avant cette date pour annuler.</string>
+    <string name="settings_group_app">APPLICATION</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_version">EmploiGo · version %1$s</string>
+    <string name="appearance_title">Apparence</string>
+    <string name="appearance_subtitle">Choisis ton ambiance</string>
+    <string name="appearance_light">Clair</string>
+    <string name="appearance_dark">Sombre</string>
+    <string name="appearance_theme">Thème</string>
+    <string name="appearance_theme_v2">Saphir</string>
+    <string name="appearance_theme_ml">Ruby</string>
+    <string name="theme_to_light">Passer au thème clair</string>
+    <string name="theme_to_dark">Passer au thème sombre</string>
+    <string name="settings_profile_hint">Voir et modifier mon profil</string>
+    <string name="my_profile_title">Mon profil</string>
+    <string name="my_profile_subtitle">Ton identité et tes préférences</string>
+    <string name="my_profile_active">Profil actif</string>
+    <string name="my_profile_avatar_error">Ton avatar n’a pas pu être enregistré. Réessaie.</string>
+    <string name="my_profile_error_title">Profil indisponible</string>
+    <string name="my_profile_error_message">Impossible de charger ton profil pour le moment.</string>
+    <string name="my_profile_retry">Réessayer</string>
+    <string name="a11y_title">Accessibilité</string>
+    <string name="a11y_text_size">Taille du texte</string>
+    <string name="a11y_text_size_hint">Agrandit tous les textes de l’application.</string>
+    <string name="a11y_size_small">Petite</string>
+    <string name="a11y_size_normal">Normale</string>
+    <string name="a11y_size_large">Grande</string>
+    <string name="a11y_size_extra_large">Très grande</string>
+    <string name="a11y_preview">Aperçu</string>
+    <string name="a11y_preview_text">Trouve les entreprises qui recrutent près de chez toi.</string>
+    <string name="a11y_font">Police de lecture</string>
+    <string name="a11y_font_standard">Standard</string>
+    <string name="a11y_font_standard_hint">La police habituelle de l’application.</string>
+    <string name="a11y_font_dyslexia">Adaptée à la dyslexie</string>
+    <string name="a11y_font_dyslexia_hint">Lexend : lettres plus distinctes, espacement plus large.</string>
+    <string name="a11y_color_blind">Mode daltonien</string>
+    <string name="a11y_color_blind_hint">Couleurs adaptées et symboles ajoutés aux statuts. Désactivé par défaut.</string>
+    <string name="a11y_protanopia">Protanopie</string>
+    <string name="a11y_protanopia_hint">Difficulté à percevoir le rouge</string>
+    <string name="a11y_deuteranopia">Deutéranopie</string>
+    <string name="a11y_deuteranopia_hint">Difficulté à percevoir le vert</string>
+    <string name="a11y_tritanopia">Tritanopie</string>
+    <string name="a11y_tritanopia_hint">Difficulté à distinguer le bleu et le jaune</string>
 </resources>

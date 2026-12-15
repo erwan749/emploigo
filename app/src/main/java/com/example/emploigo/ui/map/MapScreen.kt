@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.emploigo.ui.establishment.haversineMeters
+import com.example.emploigo.ui.components.BottomTab
 import com.example.emploigo.ui.components.MapBottomBar
 import kotlin.math.roundToInt
 import com.example.emploigo.R
@@ -120,14 +120,16 @@ private val DOT_STROKE = 2.dp
 @Composable
 fun MapScreen(
     appTheme: AppTheme,
-    onThemeChange: (AppTheme) -> Unit,
-    onLogoutClick: () -> Unit,
+    /** Bouton de l'en-tête : clair ou sombre du thème choisi. */
+    onToggleThemeMode: () -> Unit,
     /** Ouvre la page entreprise (écran 13) ; latitude / longitude du jeune, ou null s'il ne l'a pas partagée. */
     onOpenEstablishment: (siret: String, latitude: Double?, longitude: Double?) -> Unit,
     /** Onglet « Carnet de bord » de la barre du bas (écran 15) ; même position que pour la fiche. */
     onOpenLogbook: (latitude: Double?, longitude: Double?) -> Unit,
-    /** Ouvre la feuille « Paramètres » (écran 22, US 31) depuis la roue crantée de l'en-tête. */
+    /** Onglet « Paramètres » de la barre du bas : ouvre la feuille 22. */
     onSettingsClick: () -> Unit,
+    /** false quand un autre écran est affiché par-dessus : la carte garde son état mais ne capte pas le retour. */
+    visible: Boolean = true,
     viewModel: MapViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -137,7 +139,8 @@ fun MapScreen(
 
     // Contour crème des points : #FAFBF3 en V2, blanc en Mission Locale (maquette).
     val dotStroke = if (appTheme == AppTheme.V2_SOMBRE || appTheme == AppTheme.V2_CLAIR) Color(0xFFFAFBF3) else Color.White
-    val groupColors = listOf(palette.company1, palette.company2, palette.company3, palette.company4)
+    val themed = EmploiGoTheme.colors
+    val groupColors = listOf(themed.company1, themed.company2, themed.company3, themed.company4)
 
     // Changer l'URL (paramètre retry) force MapLibre à recharger le style après un échec.
     val themeMap = if (palette.isDark) "fiord" else "liberty"
@@ -399,14 +402,9 @@ fun MapScreen(
         Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
             EmploiGoHeader(
                 appTheme = appTheme,
-                onThemeChange = onThemeChange,
-                onSettingsClick = onSettingsClick,
+                onToggleMode = onToggleThemeMode,
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
-            // Provisoire, en attendant l'écran Paramètres (22) et la barre de navigation.
-            TextButton(onClick = onLogoutClick, modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
-                Text("Se déconnecter", color = palette.text, fontSize = 12.sp)
-            }
             // Filtres actifs en pastilles : la croix en retire un, tout de suite (US #33).
             val active = state.filters.active()
             if (active.isNotEmpty()) LazyRow(
@@ -471,16 +469,18 @@ fun MapScreen(
         }
 
         MapBottomBar(
+            selected = BottomTab.MAP,
             onLogbook = { onOpenLogbook(userPosition?.latitude, userPosition?.longitude) },
+            onMap = {},
             onSearch = null,
-            onSettings = null,
+            onSettings = onSettingsClick,
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
         )
 
         val preview = state.preview
         if (preview == null) {
             // Retour système sur la liste dépliée : on la replie au lieu de quitter la carte.
-            BackHandler(enabled = state.list.expanded) { viewModel.onIntent(MapIntent.ListPositionChanged(SheetPosition.COLLAPSED)) }
+            BackHandler(enabled = visible && state.list.expanded) { viewModel.onIntent(MapIntent.ListPositionChanged(SheetPosition.COLLAPSED)) }
             val topPadding = with(LocalDensity.current) { headerHeight.toDp() }
             CompaniesSheet(
                 list = state.list,
@@ -494,7 +494,7 @@ fun MapScreen(
             )
         } else {
             // Retour système : ferme l'aperçu au lieu de quitter la carte.
-            BackHandler { viewModel.onIntent(MapIntent.PreviewClosed) }
+            BackHandler(enabled = visible) { viewModel.onIntent(MapIntent.PreviewClosed) }
             val user = userPosition
             val target = preview.detail?.let { d -> d.latitude?.let { lat -> d.longitude?.let { lng -> lat to lng } } }
             val distance = if (user != null && target != null) {
@@ -510,7 +510,7 @@ fun MapScreen(
 
         // Écran 14 « Filtres » par-dessus tout (barre du bas comprise, comme la maquette).
         state.filterSheet?.let { sheet ->
-            BackHandler { viewModel.onIntent(MapIntent.FiltersDismissed) }
+            BackHandler(enabled = visible) { viewModel.onIntent(MapIntent.FiltersDismissed) }
             FiltersSheet(
                 sheet = sheet,
                 onIntent = viewModel::onIntent,
@@ -600,8 +600,7 @@ private fun MapScreenPreview() {
     EmploiGoTheme {
         MapScreen(
             appTheme = AppTheme.ML_SOMBRE,
-            onThemeChange = {},
-            onLogoutClick = {},
+            onToggleThemeMode = {},
             onOpenLogbook = { _, _ -> },
             onOpenEstablishment = { _, _, _ -> },
             onSettingsClick = {},
