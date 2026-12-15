@@ -28,6 +28,11 @@ object Routes {
 
     fun favorites(latitude: Double?, longitude: Double?): String = withPosition("favorites", latitude, longitude)
 
+    /** Historique des entreprises consultées (US 77), ouvert depuis le Carnet de bord. */
+    const val HISTORY = "history?lat={lat}&lng={lng}"
+
+    fun history(latitude: Double?, longitude: Double?): String = withPosition("history", latitude, longitude)
+
     private fun withPosition(base: String, latitude: Double?, longitude: Double?): String =
         if (latitude == null || longitude == null) base else "$base?lat=$latitude&lng=$longitude"
 

@@ -40,6 +40,7 @@ class LogbookViewModel(private val source: FavoritesSource = AppGraph.establishm
     fun onIntent(intent: LogbookIntent) {
         when (intent) {
             LogbookIntent.FavoritesClicked -> send(LogbookEffect.OpenFavorites)
+            LogbookIntent.HistoryClicked -> send(LogbookEffect.OpenHistory)
             LogbookIntent.BackClicked -> send(LogbookEffect.GoBack)
             LogbookIntent.Retry -> load()
         }

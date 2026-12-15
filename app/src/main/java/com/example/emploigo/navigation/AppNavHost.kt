@@ -36,6 +36,7 @@ import com.example.emploigo.ui.components.BottomTab
 import com.example.emploigo.ui.components.MapBottomBar
 import com.example.emploigo.ui.establishment.EstablishmentRoute
 import com.example.emploigo.ui.establishment.EstablishmentViewModel
+import com.example.emploigo.ui.history.HistoryRoute
 import com.example.emploigo.ui.logbook.FavoritesRoute
 import com.example.emploigo.ui.logbook.LogbookRoute
 import com.example.emploigo.ui.login.LoginScreen
@@ -153,12 +154,25 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
                     viewModel = viewModel(),
                     onBack = { navController.navigateUp() },
                     onOpenFavorites = { navController.navigate(Routes.favorites(lat, lng)) { launchSingleTop = true } },
+                    onOpenHistory = { navController.navigate(Routes.history(lat, lng)) { launchSingleTop = true } },
                 )
             }
             composable(Routes.FAVORITES, arguments = positionArguments()) { entry ->
                 val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
                 val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
                 FavoritesRoute(
+                    viewModel = viewModel(),
+                    appTheme = appTheme,
+                    onBack = { navController.navigateUp() },
+                    onOpenEstablishment = { siret ->
+                        navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(Routes.HISTORY, arguments = positionArguments()) { entry ->
+                val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+                val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+                HistoryRoute(
                     viewModel = viewModel(),
                     appTheme = appTheme,
                     onBack = { navController.navigateUp() },
@@ -218,7 +232,7 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
 /** Onglet en couleur d'accent selon l'écran affiché. */
 private fun bottomTabOf(route: String?): BottomTab? = when (route) {
     Routes.MAP -> BottomTab.MAP
-    Routes.LOGBOOK, Routes.FAVORITES -> BottomTab.LOGBOOK
+    Routes.LOGBOOK, Routes.FAVORITES, Routes.HISTORY -> BottomTab.LOGBOOK
     Routes.APPEARANCE, Routes.PROFILE, Routes.SECURITY, Routes.SECURITY_PASSWORD -> BottomTab.SETTINGS
     else -> null
 }

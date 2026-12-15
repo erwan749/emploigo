@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,13 +50,14 @@ private const val PREVIEW_LOGOS = 3
 
 /** Écran 15 branché sur son ViewModel. */
 @Composable
-fun LogbookRoute(viewModel: LogbookViewModel, onBack: () -> Unit, onOpenFavorites: () -> Unit) {
+fun LogbookRoute(viewModel: LogbookViewModel, onBack: () -> Unit, onOpenFavorites: () -> Unit, onOpenHistory: () -> Unit) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 LogbookEffect.GoBack -> onBack()
                 LogbookEffect.OpenFavorites -> onOpenFavorites()
+                LogbookEffect.OpenHistory -> onOpenHistory()
             }
         }
     }
@@ -77,6 +79,7 @@ fun LogbookScreen(state: LogbookUiState, onIntent: (LogbookIntent) -> Unit) {
         )
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             FavoritesCard(state, onIntent)
+            HistoryCard(onClick = { onIntent(LogbookIntent.HistoryClicked) })
         }
     }
 }
@@ -141,6 +144,35 @@ private fun FavoritesCard(state: LogbookUiState, onIntent: (LogbookIntent) -> Un
                 )
             }
         }
+    }
+}
+
+/**
+ * Carte « Historique » (US 77) : pas de maquette dans Final v2 pour cette entrée ; même style que
+ * « Mes favoris », elle ouvre l'écran Historique (mise en page de l'écran 24).
+ */
+@Composable
+private fun HistoryCard(onClick: () -> Unit) {
+    val colors = EmploiGoTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(colors.surface, CardShape)
+            .border(1.dp, colors.textSecondary.copy(alpha = 0.16f), CardShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(18.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp).background(colors.info.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.History, contentDescription = null, tint = colors.info, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.history_title), color = colors.text, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text(stringResource(R.string.history_subtitle), color = colors.text, fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.text, modifier = Modifier.size(22.dp))
     }
 }
 

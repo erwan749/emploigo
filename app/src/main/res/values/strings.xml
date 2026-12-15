@@ -161,6 +161,27 @@
     <string name="favorites_tip">Touche le cœur d’une entreprise pour l’ajouter ou la retirer de tes favoris.</string>
     <string name="favorites_error_title">Favoris indisponibles</string>
     <string name="favorites_error">Tes favoris n’ont pas pu se charger.</string>
+
+    <!-- Historique des entreprises consultées (US 77), mise en page de l'écran 24 -->
+    <string name="history_title">Historique</string>
+    <string name="history_subtitle">Les entreprises que tu as consultées</string>
+    <string name="history_today">Aujourd’hui</string>
+    <string name="history_this_week">Cette semaine</string>
+    <string name="history_older">Plus ancien</string>
+    <string name="history_item_subtitle">Entreprise · %1$s</string>
+    <string name="history_remove">Retirer %1$s de l’historique</string>
+    <string name="history_clear">Effacer tout l’historique</string>
+    <string name="history_clear_title">Tout effacer ?</string>
+    <string name="history_clear_message">Toutes les entreprises que tu as consultées seront retirées de ton historique. Tes favoris et tes démarches ne changent pas.</string>
+    <string name="history_clear_confirm">Effacer l’historique</string>
+    <string name="history_cleared">Historique effacé</string>
+    <string name="history_empty_title">Aucune entreprise consultée</string>
+    <string name="history_empty">Ouvre la page d’une entreprise depuis la carte : elle apparaîtra ici.</string>
+    <string name="history_error_title">Historique indisponible</string>
+    <string name="history_error">Ton historique n’a pas pu se charger.</string>
+    <string name="history_error_refresh">L’historique n’a pas pu se mettre à jour. Réessaie dans un instant.</string>
+    <string name="history_error_remove">Cette entreprise n’a pas pu être retirée. Réessaie dans un instant.</string>
+    <string name="history_error_clear">L’historique n’a pas pu être effacé. Réessaie dans un instant.</string>
     <string name="filters_too_many_jobs">20 métiers au plus</string>
     <string name="filters_button">Filtres</string>
     <string name="filters_button_count">Filtres · %1$d</string>
