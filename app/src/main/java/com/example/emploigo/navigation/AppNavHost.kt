@@ -4,11 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -25,7 +22,6 @@ import com.example.emploigo.ui.login.LoginScreen
 import com.example.emploigo.ui.map.MapScreen
 import com.example.emploigo.ui.security.SecurityScreen
 import com.example.emploigo.ui.security.password.ChangePasswordScreen
-import com.example.emploigo.ui.settings.SettingsSheet
 import com.example.emploigo.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
@@ -59,7 +55,6 @@ fun AppNavHost(appTheme: AppTheme,
         }
         signupGraph(navController, onSignedIn = { navController.goToMap() })
         composable(Routes.MAP) {
-            var showSettings by rememberSaveable { mutableStateOf(false) }
             MapScreen(
                 appTheme = appTheme,
                 onThemeChange = onThemeChange,
@@ -68,21 +63,7 @@ fun AppNavHost(appTheme: AppTheme,
                     navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
                 },
                 onOpenLogbook = { lat, lng -> navController.navigate(Routes.logbook(lat, lng)) { launchSingleTop = true } },
-                onSettingsClick = { showSettings = true },
             )
-            if (showSettings) {
-                SettingsSheet(
-                    onDismiss = { showSettings = false },
-                    onSecurity = {
-                        showSettings = false
-                        navController.navigate(Routes.SECURITY)
-                    },
-                    onLogout = {
-                        showSettings = false
-                        scope.launch { session.logout() }
-                    },
-                )
-            }
         }
         composable(Routes.SECURITY) { entry ->
             val handle = entry.savedStateHandle

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Paramètres (22) et sécurité du compte (21, 21 bis, 21 ter) : US 31, mesures de Figma v2. -->
-    <dimen name="touch_target_min">48dp</dimen>
+    <!-- Sécurité du compte (21, 21 bis, 21 ter) : US 31, mesures de Figma v2. -->
     <dimen name="screen_padding">20dp</dimen>
     <dimen name="screen_top_gap">8dp</dimen>
     <dimen name="section_gap">24dp</dimen>

@@ -179,13 +179,7 @@
     <string name="geolocation_denied">Géolocalisation impossible : tu n’as pas autorisé l’accès à ta position. Tu peux l’autoriser dans les réglages du téléphone.</string>
     <string name="geolocation_unavailable">Ta position est introuvable (signal faible ou GPS coupé). La carte reste utilisable.</string>
 
-    <!-- Paramètres (écran 22, groupe Compte) et sécurité du compte (21, 21 bis, 21 ter) : US 31 -->
-    <string name="settings_open">Paramètres</string>
-    <string name="settings_title">Paramètres</string>
-    <string name="settings_close">Fermer</string>
-    <string name="settings_group_account">COMPTE</string>
-    <string name="settings_security">Sécurité du compte</string>
-    <string name="settings_logout">Se déconnecter</string>
+    <!-- Sécurité du compte (écrans 21, 21 bis, 21 ter) : US 31. La page Paramètres (22) y mène. -->
 
     <string name="security_title">Sécurité du compte</string>
     <string name="security_subtitle">Ton e-mail, ton mot de passe et ton compte</string>
