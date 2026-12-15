@@ -40,10 +40,12 @@ import com.example.emploigo.ui.establishment.EstablishmentViewModel
 import com.example.emploigo.ui.forgot.ForgotPasswordScreen
 import com.example.emploigo.ui.forgot.ResetPasswordScreen
 import com.example.emploigo.ui.forgot.ResetPasswordViewModel
+import com.example.emploigo.ui.history.HistoryRoute
 import com.example.emploigo.ui.logbook.FavoritesRoute
 import com.example.emploigo.ui.logbook.LogbookRoute
 import com.example.emploigo.ui.login.LoginScreen
 import com.example.emploigo.ui.map.MapScreen
+import com.example.emploigo.ui.search.SearchRoute
 import com.example.emploigo.ui.security.SecurityScreen
 import com.example.emploigo.ui.security.password.ChangePasswordScreen
 import com.example.emploigo.ui.settings.SettingsSheet
@@ -84,6 +86,14 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
         }
     }
 
+    val openSearch = { lat: Double?, lng: Double? ->
+        // Onglet : on repart de la carte, comme pour le carnet de bord.
+        navController.navigate(Routes.search(lat, lng)) {
+            popUpTo(Routes.MAP)
+            launchSingleTop = true
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
     if (signedIn && mapEntry != null) {
         // Le ViewModel de la carte reste lié à son entrée : il disparaît à la déconnexion.
@@ -95,6 +105,7 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
                     navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
                 },
                 onOpenLogbook = openLogbook,
+                onOpenSearch = openSearch,
                 onSettingsClick = { showSettings = true },
                 visible = onMap,
             )
@@ -193,6 +204,32 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
                     },
                 )
             }
+            composable(Routes.SEARCH, arguments = positionArguments()) { entry ->
+                val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+                val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+                SearchRoute(
+                    historyViewModel = viewModel(),
+                    searchViewModel = viewModel(),
+                    appTheme = appTheme,
+                    onBack = { navController.navigateUp() },
+                    onOpenEstablishment = { siret ->
+                        navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
+                    },
+                    onOpenFullHistory = { navController.navigate(Routes.history(lat, lng)) { launchSingleTop = true } },
+                )
+            }
+            composable(Routes.HISTORY, arguments = positionArguments()) { entry ->
+                val lat = entry.arguments?.getString(EstablishmentViewModel.ARG_LATITUDE)?.toDoubleOrNull()
+                val lng = entry.arguments?.getString(EstablishmentViewModel.ARG_LONGITUDE)?.toDoubleOrNull()
+                HistoryRoute(
+                    viewModel = viewModel(),
+                    appTheme = appTheme,
+                    onBack = { navController.navigateUp() },
+                    onOpenEstablishment = { siret ->
+                        navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
+                    },
+                )
+            }
             // Page entreprise empilée sur la carte : retour = la carte telle qu'on l'a laissée.
             composable(
                 Routes.ESTABLISHMENT,
@@ -211,7 +248,7 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
                 onLogbook = { openLogbook(null, null) },
                 // La carte est toujours au fond de la pile : on y revient en fermant les écrans au-dessus.
                 onMap = { navController.popBackStack(Routes.MAP, inclusive = false) },
-                onSearch = null,
+                onSearch = { openSearch(null, null) },
                 onSettings = { showSettings = true },
             )
         }
@@ -245,6 +282,7 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
 private fun bottomTabOf(route: String?): BottomTab? = when (route) {
     Routes.MAP -> BottomTab.MAP
     Routes.LOGBOOK, Routes.FAVORITES -> BottomTab.LOGBOOK
+    Routes.SEARCH, Routes.HISTORY -> BottomTab.SEARCH
     Routes.APPEARANCE, Routes.PROFILE, Routes.SECURITY, Routes.SECURITY_PASSWORD -> BottomTab.SETTINGS
     else -> null
 }
