@@ -1,6 +1,7 @@
 package com.example.emploigo.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -109,12 +112,15 @@ fun SecondaryButton(
     }
 }
 
-/** Le « G » de « Continuer avec Google » (Figma : pastille crème de 24 dp, lettre nuit). */
+/**
+ * Le logo « G » de Google pour « Continuer avec Google », dans ses couleurs officielles.
+ * Pastille blanche de 24 dp : les règles de Google demandent un fond blanc derrière le logo,
+ * y compris sur un thème sombre. Décoratif : le texte du bouton suffit au lecteur d'écran.
+ */
 @Composable
 fun GoogleMark() {
-    val colors = EmploiGoTheme.colors
-    Box(Modifier.size(24.dp).background(colors.surfaceInverse, CircleShape), contentAlignment = Alignment.Center) {
-        Text("G", color = colors.textInverse, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+    Box(Modifier.size(24.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.ic_google_logo), contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }
 
