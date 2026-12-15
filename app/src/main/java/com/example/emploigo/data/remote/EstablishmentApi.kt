@@ -38,6 +38,19 @@ class EstablishmentApi(private val session: SessionManager) {
         }.body()
     }
 
+    /**
+     * Recherche d'entreprises par leur nom, leur raison sociale ou leur activité (écran 23), les plus
+     * pertinentes d'abord. Le texte part en paramètre `q` : il ne contient pas de donnée personnelle.
+     */
+    suspend fun search(text: String, pageSize: Int): EstablishmentPageDto = session.authorized { auth ->
+        client.get("/api/establishments") {
+            auth()
+            parameter("q", text)
+            parameter("sort", "RELEVANCE")
+            parameter("pageSize", pageSize)
+        }.body()
+    }
+
     /** Métiers dont le libellé ressemble au texte (2 lettres au moins), pour le champ « Métier » de l'écran 14. */
     suspend fun suggestions(text: String): SuggestionsDto = session.authorized { auth ->
         client.get("/api/establishments/suggestions") {

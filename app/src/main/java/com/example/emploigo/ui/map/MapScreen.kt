@@ -124,6 +124,8 @@ fun MapScreen(
     onOpenEstablishment: (siret: String, latitude: Double?, longitude: Double?) -> Unit,
     /** Onglet « Carnet de bord » de la barre du bas (écran 15) ; même position que pour la fiche. */
     onOpenLogbook: (latitude: Double?, longitude: Double?) -> Unit,
+    /** Onglet « Recherche » de la barre du bas (écran 23) ; même position que pour la fiche. */
+    onOpenSearch: (latitude: Double?, longitude: Double?) -> Unit,
     /** Onglet « Paramètres » de la barre du bas : ouvre la feuille 22. */
     onSettingsClick: () -> Unit,
     /** false quand un autre écran est affiché par-dessus : la carte garde son état mais ne capte pas le retour. */
@@ -463,7 +465,7 @@ fun MapScreen(
             selected = BottomTab.MAP,
             onLogbook = { onOpenLogbook(userPosition?.latitude, userPosition?.longitude) },
             onMap = {},
-            onSearch = null,
+            onSearch = { onOpenSearch(userPosition?.latitude, userPosition?.longitude) },
             onSettings = onSettingsClick,
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height },
         )
@@ -593,6 +595,7 @@ private fun MapScreenPreview() {
             appTheme = AppTheme.ML_SOMBRE,
             onToggleThemeMode = {},
             onOpenLogbook = { _, _ -> },
+            onOpenSearch = { _, _ -> },
             onOpenEstablishment = { _, _, _ -> },
             onSettingsClick = {},
         )
