@@ -3,6 +3,12 @@ package com.example.emploigo
 import android.content.Context
 import com.example.emploigo.data.EstablishmentRepository
 import com.example.emploigo.data.account.AccountApi
+import com.example.emploigo.data.account.ProfileRepository
+import com.example.emploigo.data.account.ProfileSource
+import com.example.emploigo.data.accessibility.AccessibilityRepository
+import com.example.emploigo.data.accessibility.PrefsAccessibilityStore
+import com.example.emploigo.data.theme.PrefsThemeStore
+import com.example.emploigo.data.theme.ThemeRepository
 import com.example.emploigo.data.account.AccountRepositoryImpl
 import com.example.emploigo.data.auth.AuthApi
 import com.example.emploigo.data.auth.AuthRepository
@@ -27,6 +33,13 @@ object AppGraph {
         private set
     lateinit var establishments: EstablishmentRepository
         private set
+    /** Thème de l'app (famille et mode clair / sombre), gardé sur l'appareil. */
+    lateinit var theme: ThemeRepository
+    lateinit var accessibility: AccessibilityRepository
+        private set
+    /** Pseudo et avatar du compte, pour l'écran Paramètres. */
+    lateinit var profile: ProfileSource
+        private set
     /** Filtres de la carte, gardés sur l'appareil (US #33). */
     lateinit var filters: FiltersStore
         private set
@@ -49,6 +62,9 @@ object AppGraph {
         auth = AuthRepository(authApi, session)
         establishments = EstablishmentRepository()
         filters = PrefsFiltersStore(context)
+        theme = ThemeRepository(PrefsThemeStore(context))
+        accessibility = AccessibilityRepository(PrefsAccessibilityStore(context))
+        profile = ProfileRepository(client, session)
         val account = AccountRepositoryImpl(AccountApi(client, session), session)
         changePassword = ChangePassword(account)
         requestAccountDeletion = RequestAccountDeletion(account)

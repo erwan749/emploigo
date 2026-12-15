@@ -7,13 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.emploigo.navigation.AppNavHost
-import com.example.emploigo.ui.theme.AppTheme
 import com.example.emploigo.ui.theme.EmploiGoTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,10 +18,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var appTheme by rememberSaveable { mutableStateOf(AppTheme.V2_SOMBRE) }
-            EmploiGoTheme(appTheme = appTheme) {
+            // Thème gardé sur l'appareil (V2 sombre par défaut) ; l'en-tête bascule clair / sombre.
+            val appTheme by AppGraph.theme.theme.collectAsState()
+            val accessibility by AppGraph.accessibility.settings.collectAsState()
+            EmploiGoTheme(appTheme = appTheme, accessibility = accessibility) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppNavHost(appTheme = appTheme, onThemeChange = { appTheme = it })
+                    AppNavHost(appTheme = appTheme, onToggleThemeMode = AppGraph.theme::toggleMode)
                 }
             }
         }

@@ -42,6 +42,28 @@ import com.example.emploigo.ui.theme.EmploiGoTheme
  */
 @Composable
 fun AvatarPickerScreen(state: SignupUiState, onIntent: (SignupIntent) -> Unit, onBack: () -> Unit) {
+    AvatarPicker(
+        selected = state.pendingAvatar,
+        onPick = { onIntent(SignupIntent.AvatarPicked(it)) },
+        onRandom = { onIntent(SignupIntent.RandomAvatar) },
+        onConfirm = { onIntent(SignupIntent.ConfirmAvatar) },
+        onBack = onBack,
+    )
+}
+
+/**
+ * Contenu de l'écran 09, sans état : utilisé par l'inscription et par « Mon profil » (écran 18).
+ * [saving] désactive « Valider cet avatar » pendant l'envoi.
+ */
+@Composable
+fun AvatarPicker(
+    selected: Avatar?,
+    onPick: (Avatar) -> Unit,
+    onRandom: () -> Unit,
+    onConfirm: () -> Unit,
+    onBack: () -> Unit,
+    saving: Boolean = false,
+) {
     val colors = EmploiGoTheme.colors
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
         BackButton(onBack, Modifier.padding(top = 8.dp))
@@ -58,18 +80,18 @@ fun AvatarPickerScreen(state: SignupUiState, onIntent: (SignupIntent) -> Unit, o
                         columns.forEachIndexed { index, alignment ->
                             Box(Modifier.weight(1f), contentAlignment = alignment) {
                                 val avatar = row.getOrNull(index) ?: return@Box
-                                val selected = avatar == state.pendingAvatar
+                                val isSelected = avatar == selected
                                 AvatarBubble(
                                     avatar = avatar,
                                     size = 96.dp,
-                                    badge = if (selected) AvatarBadge.SELECTED else AvatarBadge.NONE,
+                                    badge = if (isSelected) AvatarBadge.SELECTED else AvatarBadge.NONE,
                                     // Pas de découpe en cercle ici : la pastille ✓ déborde de la bulle.
                                     modifier = Modifier.selectable(
-                                        selected = selected,
+                                        selected = isSelected,
                                         interactionSource = null,
                                         indication = ripple(bounded = false, radius = 48.dp),
                                         role = Role.RadioButton,
-                                    ) { onIntent(SignupIntent.AvatarPicked(avatar)) },
+                                    ) { onPick(avatar) },
                                 )
                             }
                         }
@@ -80,13 +102,14 @@ fun AvatarPickerScreen(state: SignupUiState, onIntent: (SignupIntent) -> Unit, o
         }
         SecondaryButton(
             text = stringResource(R.string.avatar_random),
-            onClick = { onIntent(SignupIntent.RandomAvatar) },
+            onClick = onRandom,
             leading = { Icon(Icons.Filled.Shuffle, contentDescription = null, tint = colors.text, modifier = Modifier.size(18.dp)) },
         )
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
             text = stringResource(R.string.avatar_confirm),
-            onClick = { onIntent(SignupIntent.ConfirmAvatar) },
+            onClick = onConfirm,
+            loading = saving,
             modifier = Modifier.padding(bottom = 24.dp),
         )
     }

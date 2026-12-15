@@ -1,7 +1,7 @@
 package com.example.emploigo.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,12 +42,16 @@ import com.example.emploigo.ui.theme.Inter
  * « Barre de navigation » de la maquette : barre basse de l'écran carte, toujours visible sous le
  * volet « Entreprises ». Chaque onglet ouvre un écran par-dessus la carte (avec une flèche retour).
  *
- * Un onglet sans action (null) est affiché estompé et ne réagit pas : Recherche et Paramètres
- * n'existent pas encore.
+ * [selected] : onglet de l'écran affiché, en couleur `primary` (Favoris pour le carnet de bord et
+ * les favoris, Paramètres pour les écrans ouverts depuis la feuille Paramètres).
+ *
+ * Un onglet sans action (null) est affiché estompé et ne réagit pas (Recherche, pas encore faite).
  */
 @Composable
 fun MapBottomBar(
+    selected: BottomTab?,
     onLogbook: (() -> Unit)?,
+    onMap: (() -> Unit)?,
     onSearch: (() -> Unit)?,
     onSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -54,25 +60,30 @@ fun MapBottomBar(
     Column(modifier.fillMaxWidth().background(colors.bg).navigationBarsPadding()) {
         HorizontalDivider(thickness = 1.dp, color = colors.textSecondary.copy(alpha = 0.2f))
         Row(Modifier.fillMaxWidth().height(70.dp).padding(top = 10.dp), verticalAlignment = Alignment.Top) {
-            Tab(Icons.Outlined.Book, stringResource(R.string.nav_logbook), onLogbook)
-            Tab(Icons.Outlined.Search, stringResource(R.string.nav_search), onSearch)
-            Tab(Icons.Outlined.Settings, stringResource(R.string.nav_settings), onSettings)
+            Tab(Icons.Outlined.Book, stringResource(R.string.nav_logbook), onLogbook, selected == BottomTab.LOGBOOK)
+            Tab(Icons.Outlined.Map, stringResource(R.string.nav_map), onMap, selected == BottomTab.MAP)
+            Tab(Icons.Outlined.Search, stringResource(R.string.nav_search), onSearch, selected == BottomTab.SEARCH)
+            Tab(Icons.Outlined.Settings, stringResource(R.string.nav_settings), onSettings, selected == BottomTab.SETTINGS)
         }
     }
 }
 
+/** Onglets de la barre du bas. */
+enum class BottomTab { LOGBOOK, MAP, SEARCH, SETTINGS }
+
 @Composable
-private fun RowScope.Tab(icon: ImageVector, label: String, onClick: (() -> Unit)?) {
+private fun RowScope.Tab(icon: ImageVector, label: String, onClick: (() -> Unit)?, selected: Boolean = false) {
     val colors = EmploiGoTheme.colors
     val base = Modifier.weight(1f)
-    val clickable = if (onClick != null) {
-        base.clickable(role = Role.Tab, onClick = onClick)
-    } else {
-        base.alpha(0.4f).semantics { disabled() }
+    val clickable = when {
+        onClick != null -> base.selectable(selected = selected, role = Role.Tab, onClick = onClick)
+        selected -> base.semantics { this.selected = true }
+        else -> base.alpha(0.4f).semantics { disabled() }
     }
+    val tint = if (selected) colors.primary else colors.textSecondary
     Column(clickable.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(22.dp))
-        Text(label, color = colors.textSecondary, fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Text(label, color = tint, fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 11.sp)
     }
 }
 
@@ -80,6 +91,6 @@ private fun RowScope.Tab(icon: ImageVector, label: String, onClick: (() -> Unit)
 @Composable
 private fun MapBottomBarPreview() {
     EmploiGoTheme(appTheme = AppTheme.V2_SOMBRE) {
-        MapBottomBar(onLogbook = {}, onSearch = null, onSettings = null)
+        MapBottomBar(selected = BottomTab.MAP, onLogbook = {}, onMap = {}, onSearch = null, onSettings = {})
     }
 }
