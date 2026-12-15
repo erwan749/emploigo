@@ -90,7 +90,7 @@ fun AuthTextField(
                     enabled = enabled,
                     singleLine = true,
                     textStyle = textStyle,
-                    cursorBrush = SolidColor(colors.primary),
+                    cursorBrush = SolidColor(colors.accent),
                     visualTransformation = if (isPassword && !visible) PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardOptions = keyboardOptions,
                     keyboardActions = keyboardActions,

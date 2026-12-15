@@ -1,6 +1,7 @@
 package com.example.emploigo.ui.auth
 
 import android.content.Context
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -12,6 +13,8 @@ import com.example.emploigo.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+
+private const val TAG = "GoogleSignIn"
 
 /** Résultat de la fenêtre Google : un idToken à envoyer à l'API, ou un message (null = annulé). */
 data class GoogleSignInResult(val idToken: String?, val error: AuthMessage?)
@@ -39,8 +42,11 @@ suspend fun requestGoogleIdToken(context: Context): GoogleSignInResult {
     } catch (e: NoCredentialException) {
         GoogleSignInResult(null, AuthMessage(R.string.google_error_no_account))
     } catch (e: GoogleIdTokenParsingException) {
+        Log.w(TAG, "Jeton Google illisible", e)
         GoogleSignInResult(null, AuthMessage(R.string.google_error_refused))
     } catch (e: GetCredentialException) {
+        // Ex. « [28444] Developer console is not set up correctly » : empreinte SHA-1 absente côté Google Cloud.
+        Log.w(TAG, "Fenêtre Google en échec : ${e.type} ${e.message}", e)
         GoogleSignInResult(null, AuthMessage(R.string.google_error_refused))
     }
 }

@@ -304,11 +304,11 @@ private fun ListFooter(list: CompanyList, filtered: Boolean, onIntent: (MapInten
     val colors = EmploiGoTheme.colors
     Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
         when {
-            list.loading -> CircularProgressIndicator(color = colors.primary, modifier = Modifier.size(28.dp))
+            list.loading -> CircularProgressIndicator(color = colors.accent, modifier = Modifier.size(28.dp))
             list.failure != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(failureMessage(list.failure)), color = colors.text, fontFamily = Inter, fontSize = 14.sp, textAlign = TextAlign.Center)
                 TextButton(onClick = { onIntent(MapIntent.ListRetry) }) {
-                    Text(stringResource(R.string.map_retry), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.map_retry), color = colors.accent, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
                 }
             }
             list.items.isEmpty() && list.page >= 0 && filtered -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -321,7 +321,7 @@ private fun ListFooter(list: CompanyList, filtered: Boolean, onIntent: (MapInten
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
                 TextButton(onClick = { onIntent(MapIntent.AllFiltersCleared) }) {
-                    Text(stringResource(R.string.filters_clear_all), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.filters_clear_all), color = colors.accent, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
                 }
             }
             list.items.isEmpty() && list.page >= 0 -> Text(

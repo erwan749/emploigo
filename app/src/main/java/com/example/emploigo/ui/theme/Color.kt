@@ -34,6 +34,8 @@ data class EmploiGoColors(
     // Actions et sélection
     val primary: Color,
     val onPrimary: Color,
+    /** Accent en premier plan (texte, icônes, chargements) : primary, sauf s'il manque de contraste sur le fond. */
+    val accent: Color,
     val selection: Color,
     val onSelection: Color,
     val selectionSubtle: Color,
@@ -76,6 +78,7 @@ val V2SombreColors = EmploiGoColors(
     borderStrong = Color(0xFF80DDFF).copy(alpha = 0.35f),
     primary = Color(0xFFD7FF4F),
     onPrimary = Color(0xFF00394F),
+    accent = Color(0xFFD7FF4F),
     selection = Color(0xFFD7FF4F),
     onSelection = Color(0xFF00394F),
     selectionSubtle = Color(0xFFD7FF4F).copy(alpha = 0.14f),
@@ -113,6 +116,7 @@ val V2ClairColors = EmploiGoColors(
     borderStrong = Color(0xFF00688F).copy(alpha = 0.35f),
     primary = Color(0xFFD7FF4F),
     onPrimary = Color(0xFF00394F),
+    accent = Color(0xFF00688F),                    // le vert D7FF4F passe sous 3:1 sur fond clair
     selection = Color(0xFF732163),
     onSelection = Color(0xFFFFFFFF),
     selectionSubtle = Color(0xFF732163).copy(alpha = 0.14f),
@@ -150,6 +154,7 @@ val MlSombreColors = EmploiGoColors(
     borderStrong = Color(0xFFFFFFFF).copy(alpha = 0.35f),
     primary = Color(0xFF92BD20),
     onPrimary = Color(0xFF390E23),
+    accent = Color(0xFF92BD20),
     selection = Color(0xFFF0900F),
     onSelection = Color(0xFF390E23),
     selectionSubtle = Color(0xFFF0900F).copy(alpha = 0.14f),
@@ -187,6 +192,7 @@ val MlClairColors = EmploiGoColors(
     borderStrong = Color(0xFF371023).copy(alpha = 0.30f),
     primary = Color(0xFF92BD20),
     onPrimary = Color(0xFF371023),
+    accent = Color(0xFF92BD20),
     selection = Color(0xFFA4135B),
     onSelection = Color(0xFFFFFFFF),
     selectionSubtle = Color(0xFFA4135B).copy(alpha = 0.14f),

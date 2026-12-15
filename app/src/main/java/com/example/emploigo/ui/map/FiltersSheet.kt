@@ -233,12 +233,12 @@ private fun JobField(sheet: FilterSheet, onIntent: (MapIntent) -> Unit) {
                 onValueChange = { onIntent(MapIntent.FilterJobQueryChanged(it)) },
                 singleLine = true,
                 textStyle = TextStyle(color = colors.text, fontFamily = Inter, fontSize = 15.sp),
-                cursorBrush = SolidColor(colors.primary),
+                cursorBrush = SolidColor(colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (sheet.suggestionsLoading) CircularProgressIndicator(color = colors.primary, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+        if (sheet.suggestionsLoading) CircularProgressIndicator(color = colors.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
     }
     Column(Modifier.padding(top = 6.dp)) {
         // Cochés d'abord, puis les propositions qui ne le sont pas encore.

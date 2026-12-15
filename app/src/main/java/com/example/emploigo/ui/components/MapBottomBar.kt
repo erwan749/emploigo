@@ -1,6 +1,8 @@
 package com.example.emploigo.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,10 +82,20 @@ private fun RowScope.Tab(icon: ImageVector, label: String, onClick: (() -> Unit)
         selected -> base.semantics { this.selected = true }
         else -> base.alpha(0.4f).semantics { disabled() }
     }
-    val tint = if (selected) colors.primary else colors.textSecondary
-    Column(clickable.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        Text(label, color = tint, fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+    val tint = if (selected) colors.accent else colors.textSecondary
+    // La couleur seule ne suffit pas (en Saphir clair, accent = textSecondary) : pastille + gras pour l'onglet actif.
+    val pill = if (selected) Modifier.background(colors.accent.copy(alpha = 0.16f), RoundedCornerShape(50)) else Modifier
+    Column(clickable.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(pill.padding(horizontal = 16.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Text(
+            label,
+            color = tint,
+            fontFamily = Inter,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 11.sp,
+        )
     }
 }
 

@@ -132,7 +132,7 @@ private fun LoginContent(state: LoginUiState, onIntent: (LoginIntent) -> Unit) {
         Text(
             buildAnnotatedString {
                 append("EMPLOI ")
-                withStyle(SpanStyle(color = colors.primary)) { append("GO") }
+                withStyle(SpanStyle(color = colors.accent)) { append("GO") }
             },
             color = colors.text,
             fontFamily = JetBrainsMono,

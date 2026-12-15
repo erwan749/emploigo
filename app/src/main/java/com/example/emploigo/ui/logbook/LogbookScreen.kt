@@ -112,7 +112,7 @@ private fun FavoritesCard(state: LogbookUiState, onIntent: (LogbookIntent) -> Un
         }
         if (state.failure != null) {
             TextButton(onClick = { onIntent(LogbookIntent.Retry) }) {
-                Text(stringResource(R.string.map_retry), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.map_retry), color = colors.accent, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
             }
         } else if (state.favorites.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {

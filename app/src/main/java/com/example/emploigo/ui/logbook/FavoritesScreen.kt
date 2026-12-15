@@ -88,7 +88,7 @@ fun FavoritesScreen(state: FavoritesUiState, appTheme: AppTheme, onIntent: (Favo
         )
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = colors.primary)
+                CircularProgressIndicator(color = colors.accent)
             }
             state.failure != null -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 ErrorBanner(
