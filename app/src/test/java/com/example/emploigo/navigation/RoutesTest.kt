@@ -13,6 +13,11 @@ class RoutesTest {
     }
 
     @Test
+    fun `critere - mot de passe oublie accessible sans etre connecte`() {
+        listOf(Routes.FORGOT, Routes.FORGOT_RESET).forEach { assertTrue(it, Routes.isPublic(it)) }
+    }
+
+    @Test
     fun `une session revoquee sur l'ecran 21 ou 21 ter mene a la connexion`() {
         listOf(Routes.MAP, Routes.SECURITY, Routes.SECURITY_PASSWORD).forEach { assertFalse(it, Routes.isPublic(it)) }
     }

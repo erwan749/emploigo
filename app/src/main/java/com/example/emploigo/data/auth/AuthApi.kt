@@ -43,6 +43,15 @@ class AuthApi(private val http: HttpClient = client) {
         post("/api/auth/logout", RefreshRequest(refreshToken))
     }
 
+    /** Écran 05 : 202, que l'adresse ait un compte ou non. */
+    suspend fun forgotPassword(email: String) {
+        post("/api/auth/password/forgot", ForgotPasswordRequest(email))
+    }
+
+    /** Nouveau mot de passe avec le jeton du lien : 200, ou 400 / 410 si le lien ne vaut plus. */
+    suspend fun resetPassword(body: ResetPasswordRequest): ResetPasswordResponse =
+        post("/api/auth/password/reset", body).body()
+
     private suspend inline fun <reified T> post(path: String, body: T) = http.post(path) {
         contentType(ContentType.Application.Json)
         setBody(body)

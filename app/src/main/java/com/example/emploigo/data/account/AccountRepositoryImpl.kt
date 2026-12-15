@@ -82,7 +82,7 @@ class AccountRepositoryImpl(
         runCatching { Instant.parse(details?.get("lockedUntil")?.jsonPrimitive?.content) }.getOrNull()
 }
 
-private fun LoadFailure.toFailureReason() = when (this) {
+internal fun LoadFailure.toFailureReason() = when (this) {
     LoadFailure.OFFLINE -> FailureReason.OFFLINE
     LoadFailure.TIMEOUT -> FailureReason.TIMEOUT
     // Pas de 404 attendu sur /account : traité comme une erreur serveur, comme dans AuthMessage.

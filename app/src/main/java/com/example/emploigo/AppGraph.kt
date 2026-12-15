@@ -12,6 +12,7 @@ import com.example.emploigo.data.theme.ThemeRepository
 import com.example.emploigo.data.account.AccountRepositoryImpl
 import com.example.emploigo.data.auth.AuthApi
 import com.example.emploigo.data.auth.AuthRepository
+import com.example.emploigo.data.auth.PasswordResetRepositoryImpl
 import com.example.emploigo.data.filters.FiltersStore
 import com.example.emploigo.data.filters.PrefsFiltersStore
 import com.example.emploigo.data.remote.client
@@ -20,6 +21,8 @@ import com.example.emploigo.data.session.SessionManager
 import com.example.emploigo.domain.account.ChangePassword
 import com.example.emploigo.domain.account.PasswordLockState
 import com.example.emploigo.domain.account.RequestAccountDeletion
+import com.example.emploigo.domain.account.RequestPasswordResetLink
+import com.example.emploigo.domain.account.ResetPassword
 import com.example.emploigo.domain.account.SessionEndNotices
 
 /**
@@ -49,6 +52,11 @@ object AppGraph {
         private set
     lateinit var requestAccountDeletion: RequestAccountDeletion
         private set
+    /** Mot de passe oublié (US 76) : demande du lien (écran 05), puis nouveau mot de passe. */
+    lateinit var requestPasswordResetLink: RequestPasswordResetLink
+        private set
+    lateinit var resetPassword: ResetPassword
+        private set
     /** Sans [init] (tests unitaires qui créent l'écran de connexion à la main), aucun message à montrer. */
     val sessionNotices: SessionEndNotices
         get() = if (::session.isInitialized) session else SessionEndNotices { null }
@@ -68,5 +76,8 @@ object AppGraph {
         val account = AccountRepositoryImpl(AccountApi(client, session), session)
         changePassword = ChangePassword(account)
         requestAccountDeletion = RequestAccountDeletion(account)
+        val passwordReset = PasswordResetRepositoryImpl(authApi, session)
+        requestPasswordResetLink = RequestPasswordResetLink(passwordReset)
+        resetPassword = ResetPassword(passwordReset)
     }
 }
