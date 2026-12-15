@@ -49,11 +49,19 @@ object Routes {
     const val SECURITY = "security"
     const val SECURITY_PASSWORD = "security/password"
 
+    // Mot de passe oublié (US 76) : écran 05, puis nouveau mot de passe ouvert par le lien de l'e-mail.
+    const val FORGOT = "forgot"
+    const val FORGOT_RESET = "forgot/reset?token={token}"
+
+    /** Lien de l'e-mail (RESET_PASSWORD_URL de l'API) : il ouvre [FORGOT_RESET]. */
+    const val RESET_DEEP_LINK = "emploigo://reinitialiser-mot-de-passe?token={token}"
+
     /** Écran 08 ouvert après un premier « Continuer avec Google ». */
     fun googleProfile(registrationId: String) = "$SIGNUP_PROFILE_BASE?registrationId=$registrationId"
 
-    /** Routes ouvertes sans session : connexion et inscription. Toutes les autres demandent une session. */
-    fun isPublic(route: String?): Boolean = route == null || route == LOGIN || route == SIGNUP || route.startsWith("$SIGNUP/")
+    /** Routes ouvertes sans session : connexion, inscription et mot de passe oublié. Les autres demandent une session. */
+    fun isPublic(route: String?): Boolean = route == null || route == LOGIN || route == SIGNUP || route.startsWith("$SIGNUP/") ||
+        route == FORGOT || route.startsWith("$FORGOT/")
 }
 
 /** Clé du `savedStateHandle` de l'écran 21 : vrai au retour d'une modification réussie (design D5). */

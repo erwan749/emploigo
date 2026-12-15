@@ -28,4 +28,14 @@ class LoginViewModelNoticeTest {
 
         assertNull(LoginViewModel(auth, session).state.value.notice)
     }
+
+    @Test
+    fun `critere - apres le lien, la connexion confirme le nouveau mot de passe`() {
+        val session = TestSession().manager
+        session.endLocally(SessionEndNotice.PasswordReset)
+        val vm = LoginViewModel(AuthRepository(AuthApi(), session), session)
+
+        assertEquals(AuthMessage(R.string.login_notice_reset_title), vm.state.value.noticeTitle)
+        assertEquals(AuthMessage(R.string.login_notice_reset), vm.state.value.notice)
+    }
 }

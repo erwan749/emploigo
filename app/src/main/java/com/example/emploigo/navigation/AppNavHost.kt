@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -36,6 +37,9 @@ import com.example.emploigo.ui.components.BottomTab
 import com.example.emploigo.ui.components.MapBottomBar
 import com.example.emploigo.ui.establishment.EstablishmentRoute
 import com.example.emploigo.ui.establishment.EstablishmentViewModel
+import com.example.emploigo.ui.forgot.ForgotPasswordScreen
+import com.example.emploigo.ui.forgot.ResetPasswordScreen
+import com.example.emploigo.ui.forgot.ResetPasswordViewModel
 import com.example.emploigo.ui.history.HistoryRoute
 import com.example.emploigo.ui.logbook.FavoritesRoute
 import com.example.emploigo.ui.logbook.LogbookRoute
@@ -60,10 +64,8 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
     // Session terminée (déconnexion, jeton refusé, suppression demandée) : retour à la connexion,
     // depuis tout écran qui demande une session (design D6).
     LaunchedEffect(signedIn) {
-        // Tout écran hors connexion et inscription demande une session.
-        val route = navController.currentDestination?.route
-        val public = route == null || route == Routes.LOGIN || route.startsWith(Routes.SIGNUP)
-        if (!signedIn && !public) navController.goToLogin()
+        // Tout écran hors connexion, inscription et mot de passe oublié demande une session.
+        if (!signedIn && !Routes.isPublic(navController.currentDestination?.route)) navController.goToLogin()
     }
 
     // Feuille 22 « Paramètres » : ouverte par l'onglet de la barre du bas, depuis n'importe quel écran.
@@ -127,6 +129,30 @@ fun AppNavHost(appTheme: AppTheme, onToggleThemeMode: () -> Unit) {
                     onSignedIn = { navController.goToMap() },
                     onSignup = { navController.navigate(Routes.SIGNUP) },
                     onGoogleProfileRequired = { registrationId -> navController.navigate(Routes.googleProfile(registrationId)) },
+                    onForgotPassword = { navController.navigate(Routes.FORGOT) { launchSingleTop = true } },
+                )
+            }
+            composable(Routes.FORGOT) {
+                ForgotPasswordScreen(onBack = { navController.backToLogin() })
+            }
+            // Ouvert par le lien de l'e-mail, que l'app soit connectée ou non.
+            composable(
+                Routes.FORGOT_RESET,
+                arguments = listOf(
+                    navArgument(ResetPasswordViewModel.ARG_TOKEN) { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+                deepLinks = listOf(navDeepLink { uriPattern = Routes.RESET_DEEP_LINK }),
+            ) {
+                ResetPasswordScreen(
+                    onBack = { navController.backToLogin() },
+                    // Les sessions sont fermées : connexion, qui confirme le changement.
+                    onDone = { navController.goToLogin() },
+                    onRequestNewLink = {
+                        navController.navigate(Routes.FORGOT) {
+                            popUpTo(Routes.FORGOT_RESET) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
             signupGraph(navController, onSignedIn = { navController.goToMap() })
@@ -279,4 +305,12 @@ private fun NavHostController.goToMap() = navigate(Routes.MAP) {
 
 private fun NavHostController.goToLogin() = navigate(Routes.LOGIN) {
     popUpTo(graph.id) { inclusive = true }
+}
+
+/**
+ * Retour depuis le mot de passe oublié : l'écran d'en dessous (connexion, ou carte si le lien a été
+ * ouvert avec une session). Rien dessous (lien ouvert app fermée) : la connexion.
+ */
+private fun NavHostController.backToLogin() {
+    if (!popBackStack()) goToLogin()
 }

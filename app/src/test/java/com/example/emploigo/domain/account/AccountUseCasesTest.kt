@@ -94,6 +94,7 @@ class AccountResultsExhaustiveTest {
 
     private fun label(notice: SessionEndNotice): String = when (notice) {
         is SessionEndNotice.AccountDeletionScheduled -> "suppression"
+        SessionEndNotice.PasswordReset -> "reinitialise"
     }
 
     @Test

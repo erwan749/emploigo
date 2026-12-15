@@ -260,6 +260,24 @@
 
     <string name="login_notice_deletion_title">Demande de suppression enregistrée</string>
     <string name="login_notice_deletion">Ton compte sera supprimé définitivement le %1$s. Connecte-toi avant cette date pour annuler.</string>
+    <string name="login_notice_reset_title">Mot de passe modifié</string>
+    <string name="login_notice_reset">Connecte-toi avec ton nouveau mot de passe.</string>
+
+    <!-- Écran 05 « Mot de passe oublié » et nouveau mot de passe (US 76) -->
+    <string name="forgot_title">Mot de passe oublié</string>
+    <string name="forgot_subtitle">Indique ton adresse e-mail : on t’envoie un lien pour créer un nouveau mot de passe.</string>
+    <string name="forgot_submit">Envoyer le lien →</string>
+    <string name="forgot_back_to_login">Retour à la page de connexion</string>
+    <string name="forgot_sent_title">Demande envoyée</string>
+    <string name="forgot_sent">Si un compte existe avec cette adresse, tu vas recevoir un e-mail avec un lien valable 30 minutes. Pense à regarder tes courriers indésirables.</string>
+    <string name="reset_title">Nouveau mot de passe</string>
+    <string name="reset_subtitle">Choisis un nouveau mot de passe pour ton compte.</string>
+    <string name="reset_submit">Enregistrer le mot de passe →</string>
+    <string name="reset_error_weak">Ce mot de passe ne respecte pas tous les critères.</string>
+    <string name="reset_error_expired">Ce lien a expiré : il n’est valable que 30 minutes. Demande un nouveau lien.</string>
+    <string name="reset_error_used">Ce lien a déjà servi : il ne marche qu’une fois. Demande un nouveau lien.</string>
+    <string name="reset_error_invalid">Ce lien n’est pas valide. Demande un nouveau lien.</string>
+    <string name="reset_new_link">Demander un nouveau lien →</string>
     <string name="settings_group_app">APPLICATION</string>
     <string name="settings_appearance">Apparence</string>
     <string name="settings_version">EmploiGo · version %1$s</string>

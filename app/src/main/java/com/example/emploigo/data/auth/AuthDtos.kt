@@ -62,3 +62,17 @@ data class SessionResponse(
 /** Corps d'erreur commun de l'API : `{ code, message, details }`. */
 @Serializable
 data class ApiErrorBody(val code: String, val message: String = "", val details: JsonElement? = null)
+
+// Mot de passe oublié (écran 05, puis nouveau mot de passe ouvert par le lien reçu).
+
+@Serializable
+data class ForgotPasswordRequest(val email: String)
+
+/** Le jeton du lien et les mots de passe sont masqués dans toString() : un log ne les montre jamais. */
+@Serializable
+data class ResetPasswordRequest(val token: String, val password: String, val confirmation: String) {
+    override fun toString() = "ResetPasswordRequest(token=***, password=***, confirmation=***)"
+}
+
+@Serializable
+data class ResetPasswordResponse(val changed: Boolean)

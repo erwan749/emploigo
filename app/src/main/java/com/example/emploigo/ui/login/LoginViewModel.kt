@@ -26,6 +26,12 @@ private val LONG_DATE = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH
 
 private fun SessionEndNotice.message() = when (this) {
     is SessionEndNotice.AccountDeletionScheduled -> AuthMessage(R.string.login_notice_deletion, erasureDate.format(LONG_DATE))
+    SessionEndNotice.PasswordReset -> AuthMessage(R.string.login_notice_reset)
+}
+
+private fun SessionEndNotice.title() = when (this) {
+    is SessionEndNotice.AccountDeletionScheduled -> AuthMessage(R.string.login_notice_deletion_title)
+    SessionEndNotice.PasswordReset -> AuthMessage(R.string.login_notice_reset_title)
 }
 
 class LoginViewModel(
@@ -33,7 +39,9 @@ class LoginViewModel(
     notices: SessionEndNotices = AppGraph.sessionNotices,
 ) : ViewModel() {
     // La notice n'est lue qu'une fois : un second écran de connexion ne la remontre pas.
-    private val _state = MutableStateFlow(LoginUiState(notice = notices.consumeNotice()?.message()))
+    private val _state = notices.consumeNotice().let { notice ->
+        MutableStateFlow(LoginUiState(notice = notice?.message(), noticeTitle = notice?.title()))
+    }
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
     private val _effects = Channel<LoginEffect>(Channel.BUFFERED)
@@ -53,6 +61,7 @@ class LoginViewModel(
             }
             is LoginIntent.GoogleResult -> google(intent)
             LoginIntent.SignupClicked -> send(LoginEffect.GoToSignup)
+            LoginIntent.ForgotClicked -> send(LoginEffect.GoToForgotPassword)
         }
     }
 

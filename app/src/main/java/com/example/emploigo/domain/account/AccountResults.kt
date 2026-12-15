@@ -74,4 +74,7 @@ sealed interface DeletionResult {
 /** Message à montrer sur l'écran de connexion après une fin de session voulue. */
 sealed interface SessionEndNotice {
     data class AccountDeletionScheduled(val erasureDate: LocalDate) : SessionEndNotice
+
+    /** Mot de passe changé par le lien « Mot de passe oublié » : se connecter avec le nouveau. */
+    data object PasswordReset : SessionEndNotice
 }

@@ -29,6 +29,13 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Lien de l'e-mail « Mot de passe oublié » (US 76) : emploigo://reinitialiser-mot-de-passe?token=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="emploigo" android:host="reinitialiser-mot-de-passe" />
+            </intent-filter>
         </activity>
     </application>
 
