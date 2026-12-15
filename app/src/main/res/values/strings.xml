@@ -139,7 +139,7 @@
     <string name="companies_error_offline">Pas de connexion : la liste n’a pas pu se charger.</string>
     <string name="row_distance">à %1$s</string>
     <!-- Barre du bas de la carte -->
-    <string name="nav_logbook">Favoris</string>
+    <string name="nav_logbook">Carnet\nde bord</string>
     <string name="nav_map">Carte</string>
     <string name="nav_search">Recherche</string>
     <string name="nav_settings">Paramètres</string>
@@ -163,6 +163,11 @@
     <string name="favorites_error">Tes favoris n’ont pas pu se charger.</string>
 
     <!-- Historique des entreprises consultées (US 77), mise en page de l'écran 24 -->
+    <string name="search_title">Recherche</string>
+    <string name="search_placeholder">Entreprise, métier, secteur…</string>
+    <string name="search_recent">Recherches récentes</string>
+    <string name="search_recent_empty">Aucune entreprise consultée pour l’instant. Ouvre la page d’une entreprise depuis la carte : elle apparaîtra ici.</string>
+    <string name="search_see_all">Voir tout l’historique</string>
     <string name="history_title">Historique</string>
     <string name="history_subtitle">Les entreprises que tu as consultées</string>
     <string name="history_today">Aujourd’hui</string>

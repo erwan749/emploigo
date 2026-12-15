@@ -46,6 +46,8 @@ class HistoryViewModel(
             HistoryIntent.ClearDismissed -> _state.update { if (it.clearing) it else it.copy(confirmClear = false) }
             HistoryIntent.ClearConfirmed -> clear()
             HistoryIntent.BackClicked -> send(HistoryEffect.GoBack)
+            HistoryIntent.SeeAllClicked -> send(HistoryEffect.OpenFullHistory)
+            HistoryIntent.SearchFieldClicked -> send(HistoryEffect.OpenMapSearch)
         }
     }
 

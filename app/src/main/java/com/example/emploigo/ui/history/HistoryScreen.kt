@@ -82,6 +82,10 @@ fun HistoryRoute(
     appTheme: AppTheme,
     onBack: () -> Unit,
     onOpenEstablishment: (String) -> Unit,
+    onOpenFullHistory: () -> Unit = {},
+    onOpenMapSearch: () -> Unit = {},
+    /** Écran 24 (tout l'historique) par défaut ; l'écran 23 Recherche passe le sien. */
+    content: @Composable (HistoryUiState, (HistoryIntent) -> Unit) -> Unit = { state, onIntent -> HistoryScreen(state, appTheme, onIntent) },
 ) {
     val state by viewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -94,11 +98,13 @@ fun HistoryRoute(
                 HistoryEffect.GoBack -> onBack()
                 is HistoryEffect.OpenEstablishment -> onOpenEstablishment(effect.siret)
                 is HistoryEffect.ShowMessage -> snackbar.showSnackbar(context.getString(effect.text))
+                HistoryEffect.OpenFullHistory -> onOpenFullHistory()
+                HistoryEffect.OpenMapSearch -> onOpenMapSearch()
             }
         }
     }
     Box(Modifier.fillMaxSize()) {
-        HistoryScreen(state, appTheme, viewModel::onIntent)
+        content(state, viewModel::onIntent)
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
     if (state.confirmClear) {
@@ -183,7 +189,7 @@ private fun HistoryList(state: HistoryUiState, onIntent: (HistoryIntent) -> Unit
 
 /** « AUJOURD'HUI », « CETTE SEMAINE », « PLUS ANCIEN ». */
 @Composable
-private fun SectionTitle(period: HistoryPeriod) {
+internal fun SectionTitle(period: HistoryPeriod) {
     Text(
         stringResource(period.titleId()).uppercase(),
         color = EmploiGoTheme.colors.textSecondary,
@@ -196,7 +202,7 @@ private fun SectionTitle(period: HistoryPeriod) {
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit, onRemove: () -> Unit) {
+internal fun HistoryRow(entry: HistoryEntry, onClick: () -> Unit, onRemove: () -> Unit) {
     val colors = EmploiGoTheme.colors
     Row(
         Modifier
@@ -257,7 +263,7 @@ private fun ClearAllButton(onClick: () -> Unit) {
 
 /** Rien consulté : un message clair plutôt qu'une page vide (US 77). */
 @Composable
-private fun EmptyHistory() {
+internal fun EmptyHistory() {
     val colors = EmploiGoTheme.colors
     Column(
         Modifier.fillMaxSize().padding(horizontal = 32.dp),
@@ -291,7 +297,7 @@ private fun EmptyHistory() {
 
 /** Feuille de confirmation « Effacer tout l'historique ? », dans le style de la feuille 21 bis. */
 @Composable
-private fun ClearHistoryContent(clearing: Boolean, onIntent: (HistoryIntent) -> Unit) {
+internal fun ClearHistoryContent(clearing: Boolean, onIntent: (HistoryIntent) -> Unit) {
     val colors = EmploiGoTheme.colors
     Column(
         Modifier

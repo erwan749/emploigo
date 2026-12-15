@@ -28,7 +28,12 @@ object Routes {
 
     fun favorites(latitude: Double?, longitude: Double?): String = withPosition("favorites", latitude, longitude)
 
-    /** Historique des entreprises consultées (US 77), ouvert depuis le Carnet de bord. */
+    /** Écran 23 « Recherche » : onglet Recherche de la barre du bas. */
+    const val SEARCH = "search?lat={lat}&lng={lng}"
+
+    fun search(latitude: Double?, longitude: Double?): String = withPosition("search", latitude, longitude)
+
+    /** Écran 24 « Historique » (US 77), ouvert par « Voir tout l'historique » de l'écran 23. */
     const val HISTORY = "history?lat={lat}&lng={lng}"
 
     fun history(latitude: Double?, longitude: Double?): String = withPosition("history", latitude, longitude)

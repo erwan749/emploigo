@@ -17,7 +17,6 @@ data class LogbookUiState(
 
 sealed interface LogbookIntent {
     data object FavoritesClicked : LogbookIntent
-    data object HistoryClicked : LogbookIntent
     data object BackClicked : LogbookIntent
     data object Retry : LogbookIntent
 }
@@ -25,5 +24,4 @@ sealed interface LogbookIntent {
 sealed interface LogbookEffect {
     data object GoBack : LogbookEffect
     data object OpenFavorites : LogbookEffect
-    data object OpenHistory : LogbookEffect
 }
