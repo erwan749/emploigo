@@ -97,11 +97,11 @@ fun EstablishmentPreviewSheet(
                 ) {
                     Text(stringResource(R.string.preview_error), color = colors.text, fontFamily = Inter, fontSize = 14.sp)
                     TextButton(onClick = { onIntent(MapIntent.PreviewRetry) }) {
-                        Text(stringResource(R.string.map_retry), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.map_retry), color = colors.accent, fontFamily = Inter, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 else -> Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colors.primary)
+                    CircularProgressIndicator(color = colors.accent)
                 }
             }
         }

@@ -64,7 +64,7 @@ fun EmploiGoHeader(
             Text(
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(color = palette.text)) { append("EMPLOI ") }
-                    withStyle(SpanStyle(color = palette.primary)) { append("GO") }
+                    withStyle(SpanStyle(color = palette.accent)) { append("GO") }
                 },
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.ExtraBold,

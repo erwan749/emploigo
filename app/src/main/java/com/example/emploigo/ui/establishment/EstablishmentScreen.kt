@@ -125,7 +125,7 @@ fun EstablishmentScreen(state: EstablishmentUiState, appTheme: AppTheme, onInten
             state.detail != null -> Content(state.detail, state.distanceMeters, onIntent)
             state.failure != null -> ErrorState(state.failure, appTheme, onIntent)
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = colors.primary)
+                CircularProgressIndicator(color = colors.accent)
             }
         }
     }

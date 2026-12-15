@@ -108,7 +108,7 @@ fun ProfileScreen(state: ProfileUiState, appTheme: AppTheme, onBack: () -> Unit,
             val profile = state.profile
             when {
                 profile != null -> Identity(profile, onIntent)
-                state.loading -> CircularProgressIndicator(color = colors.primary, modifier = Modifier.padding(top = 24.dp).align(Alignment.CenterHorizontally))
+                state.loading -> CircularProgressIndicator(color = colors.accent, modifier = Modifier.padding(top = 24.dp).align(Alignment.CenterHorizontally))
                 state.failed -> ErrorBanner(
                     title = stringResource(R.string.my_profile_error_title),
                     message = stringResource(R.string.my_profile_error_message),

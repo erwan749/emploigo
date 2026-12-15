@@ -80,15 +80,12 @@ import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.format
-import org.maplibre.compose.expressions.dsl.nil
 import org.maplibre.compose.expressions.dsl.not
 import org.maplibre.compose.expressions.dsl.and
 import org.maplibre.compose.expressions.dsl.span
 import org.maplibre.compose.expressions.dsl.step
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.FillExtrusionLayer
 import org.maplibre.compose.layers.LocationIndicatorLayer
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.location.LocationPermission
@@ -98,8 +95,6 @@ import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.VectorTileSource
-import org.maplibre.compose.sources.getBaseSource
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Feature
@@ -111,6 +106,9 @@ private val CLUSTER_FONT = listOf("Noto Sans Regular")
 
 /** Attente maximale de la première position après l'activation de la géolocalisation. */
 private const val LOCATION_TIMEOUT_MS = 10_000L
+
+/** Style liberty (OpenFreeMap, licence BSD), recoloré selon le thème par [recolorStyle]. */
+private const val LIBERTY_STYLE_ASSET = "map/liberty.json"
 
 /** Rayon et contour d'un point d'entreprise (maquette « Marqueur - point » : 14 px, contour 2 px). */
 private val DOT_RADIUS = 7.dp
@@ -142,10 +140,14 @@ fun MapScreen(
     val themed = EmploiGoTheme.colors
     val groupColors = listOf(themed.company1, themed.company2, themed.company3, themed.company4)
 
-    // Changer l'URL (paramètre retry) force MapLibre à recharger le style après un échec.
-    val themeMap = if (palette.isDark) "fiord" else "liberty"
-    val styleUrl = "https://tiles.openfreemap.org/styles/$themeMap" +
-        if (state.basemapAttempt > 0) "?retry=${state.basemapAttempt}" else ""
+    // Un seul style (liberty, embarqué) recoloré aux couleurs du thème : plus de bascule liberty / fiord.
+    // Changer `basemapAttempt` modifie le JSON et force MapLibre à recharger le fond après un échec.
+    val libertyStyle = remember(context) {
+        context.assets.open(LIBERTY_STYLE_ASSET).bufferedReader().use { it.readText() }
+    }
+    val styleJson = remember(libertyStyle, appTheme, state.basemapAttempt) {
+        recolorStyle(libertyStyle, mapColorsFor(appTheme), state.basemapAttempt)
+    }
 
     val locationState = rememberLocationState()
     val permissionGranted = locationState.permission is LocationPermission.Granted
@@ -166,29 +168,10 @@ fun MapScreen(
     val mapRef = remember { mutableStateOf<MapState?>(null) }
 
     val dynamic = rememberMapState(
-        baseStyle = BaseStyle.Uri(styleUrl),
+        baseStyle = BaseStyle.Json(styleJson),
         // Le ViewModel survit à la page entreprise : au retour, la carte reprend là où elle était.
         initialCameraPosition = CameraPosition(center = state.center, zoom = state.zoom, pitch = state.pitch),
     ) {
-        // 3D uniquement pour fiord : liberty a déjà sa propre couche "building-3d"
-        if (palette.isDark) {
-            getBaseSource<VectorTileSource>(id = "openmaptiles")?.let { tiles ->
-                Anchor.Above("building") {
-                    FillExtrusionLayer(
-                        id = "emploigo-building-3d",
-                        source = tiles,
-                        sourceLayer = "building",
-                        minZoom = 14f,
-                        filter = feature["hide_3d"] eq nil(),
-                        height = feature["render_height"].asNumber(const(0f)),
-                        base = feature["render_min_height"].asNumber(const(0f)),
-                        color = const(Color(0xFF3A4278)),
-                        opacity = const(0.8f),
-                    )
-                }
-            }
-        }
-
         // Regroupement fait par MapLibre, sur les entreprises déjà reçues pour la zone visible.
         val companies = rememberGeoJsonSource(GeoJsonData.Features(data)) {
             cluster = true
@@ -253,7 +236,15 @@ fun MapScreen(
         }
 
         if (showUser) {
-            LocationIndicatorLayer(id = "user", locationState = locationState)
+            // Cible aux couleurs du thème au lieu du disque bleu par défaut, trop proche des entreprises.
+            LocationIndicatorLayer(
+                id = "user",
+                locationState = locationState,
+                topImage = userLocationImage(palette),
+                bearingImage = null,
+                accuracyRadiusColor = palette.locationHalo,
+                accuracyRadiusBorderColor = palette.location,
+            )
         }
     }
 

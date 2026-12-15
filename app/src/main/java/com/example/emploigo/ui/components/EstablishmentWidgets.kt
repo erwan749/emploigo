@@ -122,7 +122,7 @@ fun RatingPill(score: Double, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Star, contentDescription = null, tint = colors.primary, modifier = Modifier.size(12.dp))
+        Icon(Icons.Filled.Star, contentDescription = null, tint = colors.accent, modifier = Modifier.size(12.dp))
         Text(value, color = colors.text, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
@@ -194,7 +194,7 @@ fun ScoreGauge(label: String, score: Double, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, color = colors.text, fontFamily = Inter, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(formatScore(score), color = colors.primary, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(formatScore(score), color = colors.accent, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }
         val shape = RoundedCornerShape(3.dp)
         Box(Modifier.fillMaxWidth().height(6.dp).background(colors.textSecondary.copy(alpha = 0.2f), shape)) {
@@ -202,7 +202,7 @@ fun ScoreGauge(label: String, score: Double, modifier: Modifier = Modifier) {
                 Modifier
                     .fillMaxWidth((score / 5.0).toFloat().coerceIn(0f, 1f))
                     .height(6.dp)
-                    .background(colors.primary, shape),
+                    .background(colors.accent, shape),
             )
         }
     }
