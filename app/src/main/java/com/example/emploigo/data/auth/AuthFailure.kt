@@ -5,6 +5,7 @@ import com.example.emploigo.data.toLoadFailure
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -15,7 +16,14 @@ import kotlinx.serialization.json.jsonPrimitive
  * - [Network] : pas de réseau, délai dépassé, ou erreur serveur sans corps lisible.
  */
 sealed interface AuthFailure {
-    data class Api(val status: Int, val code: String, val message: String, val remainingAttempts: Int? = null) : AuthFailure
+    data class Api(
+        val status: Int,
+        val code: String,
+        val message: String,
+        val remainingAttempts: Int? = null,
+        /** `details` de la réponse, pour les codes qui en portent (ex. `lockedUntil` de `PASSWORD_LOCKED`). */
+        val details: JsonObject? = null,
+    ) : AuthFailure
     data class Network(val reason: LoadFailure) : AuthFailure
 }
 
@@ -33,12 +41,14 @@ class AuthException(val failure: AuthFailure) : Exception(failure.toString())
 val Throwable.authFailure: AuthFailure
     get() = (this as? AuthException)?.failure ?: AuthFailure.Network(toLoadFailure())
 
-private suspend fun Exception.toAuthFailure(): AuthFailure {
+/** Classe une exception d'appel HTTP en [AuthFailure] (partagé par les repositories du compte). */
+internal suspend fun Exception.toAuthFailure(): AuthFailure {
     if (this !is ResponseException) return AuthFailure.Network(toLoadFailure())
     val status = response.status.value
     val body = runCatching { response.body<ApiErrorBody>() }.getOrNull()
         ?: return AuthFailure.Network(LoadFailure.SERVER)
     if (status >= 500) return AuthFailure.Network(LoadFailure.SERVER)
-    val remaining = runCatching { body.details?.jsonObject?.get("remainingAttempts")?.jsonPrimitive?.int }.getOrNull()
-    return AuthFailure.Api(status, body.code, body.message, remaining)
+    val details = runCatching { body.details?.jsonObject }.getOrNull()
+    val remaining = runCatching { details?.get("remainingAttempts")?.jsonPrimitive?.int }.getOrNull()
+    return AuthFailure.Api(status, body.code, body.message, remaining, details)
 }

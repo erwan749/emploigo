@@ -31,6 +31,16 @@ object Routes {
     private fun withPosition(base: String, latitude: Double?, longitude: Double?): String =
         if (latitude == null || longitude == null) base else "$base?lat=$latitude&lng=$longitude"
 
+    // Sécurité du compte (US 31) : écran 21, puis 21 ter. La feuille 21 bis s'ouvre sur 21.
+    const val SECURITY = "security"
+    const val SECURITY_PASSWORD = "security/password"
+
     /** Écran 08 ouvert après un premier « Continuer avec Google ». */
     fun googleProfile(registrationId: String) = "$SIGNUP_PROFILE_BASE?registrationId=$registrationId"
+
+    /** Routes ouvertes sans session : connexion et inscription. Toutes les autres demandent une session. */
+    fun isPublic(route: String?): Boolean = route == null || route == LOGIN || route == SIGNUP || route.startsWith("$SIGNUP/")
 }
+
+/** Clé du `savedStateHandle` de l'écran 21 : vrai au retour d'une modification réussie (design D5). */
+const val PASSWORD_CHANGED_KEY = "password_changed"

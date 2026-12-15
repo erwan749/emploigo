@@ -178,4 +178,45 @@
     <string name="geolocation_off">Activer ma géolocalisation</string>
     <string name="geolocation_denied">Géolocalisation impossible : tu n’as pas autorisé l’accès à ta position. Tu peux l’autoriser dans les réglages du téléphone.</string>
     <string name="geolocation_unavailable">Ta position est introuvable (signal faible ou GPS coupé). La carte reste utilisable.</string>
+
+    <!-- Paramètres (écran 22, groupe Compte) et sécurité du compte (21, 21 bis, 21 ter) : US 31 -->
+    <string name="settings_open">Paramètres</string>
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_close">Fermer</string>
+    <string name="settings_group_account">COMPTE</string>
+    <string name="settings_security">Sécurité du compte</string>
+    <string name="settings_logout">Se déconnecter</string>
+
+    <string name="security_title">Sécurité du compte</string>
+    <string name="security_subtitle">Ton e-mail, ton mot de passe et ton compte</string>
+    <string name="security_password">Modifier mon mot de passe</string>
+    <string name="security_password_hint">Choisis un mot de passe solide</string>
+    <string name="security_delete">Supprimer mon compte</string>
+    <string name="security_delete_hint">Ton compte sera supprimé définitivement sous 10 jours.</string>
+    <string name="security_password_changed">Ton mot de passe a bien été modifié</string>
+
+    <string name="password_title">Mot de passe</string>
+    <string name="password_subtitle">Choisis un nouveau mot de passe pour ton compte.</string>
+    <string name="password_current">Mot de passe actuel</string>
+    <string name="password_new">Nouveau mot de passe</string>
+    <string name="password_confirmation">Confirmer le nouveau mot de passe</string>
+    <string name="password_submit">Enregistrer le mot de passe</string>
+    <string name="password_error_current">Mot de passe actuel incorrect</string>
+    <plurals name="password_error_current_remaining">
+        <item quantity="one">Mot de passe actuel incorrect. Encore %1$d essai.</item>
+        <item quantity="other">Mot de passe actuel incorrect. Encore %1$d essais.</item>
+    </plurals>
+    <string name="password_error_same">Choisis un mot de passe différent de l\'actuel</string>
+    <string name="password_error_locked">Trop d\'essais. Tu pourras réessayer à %1$s</string>
+
+    <string name="delete_title">Supprimer ton compte ?</string>
+    <string name="delete_message">Ton compte et toutes tes données (favoris, démarches, progression) seront supprimés définitivement dans 10 jours. Tu peux annuler en te reconnectant avant cette date.</string>
+    <string name="delete_password">Confirme avec ton mot de passe</string>
+    <string name="delete_acknowledge">Je comprends que mon compte sera supprimé définitivement dans 10 jours.</string>
+    <string name="delete_submit">Supprimer dans 10 jours</string>
+    <string name="delete_cancel">Annuler</string>
+    <string name="delete_error_password">Mot de passe incorrect</string>
+
+    <string name="login_notice_deletion_title">Demande de suppression enregistrée</string>
+    <string name="login_notice_deletion">Ton compte sera supprimé définitivement le %1$s. Connecte-toi avant cette date pour annuler.</string>
 </resources>

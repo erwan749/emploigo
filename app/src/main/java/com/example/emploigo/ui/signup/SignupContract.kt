@@ -1,6 +1,6 @@
 package com.example.emploigo.ui.signup
 
-import com.example.emploigo.data.auth.AccountRules
+import com.example.emploigo.domain.account.PasswordPolicy
 import com.example.emploigo.ui.auth.AuthMessage
 import com.example.emploigo.ui.components.Avatar
 
@@ -38,25 +38,25 @@ data class SignupUiState(
     val loading: Boolean = false,
     val error: AuthMessage? = null,
 ) {
-    val passwordMet get() = AccountRules.passwordMet(password)
+    val passwordMet get() = PasswordPolicy.passwordMet(password)
     val emailMissing get() = emailTouched && email.isBlank()
-    val emailInvalid get() = emailTouched && email.isNotBlank() && !AccountRules.emailValid(email)
+    val emailInvalid get() = emailTouched && email.isNotBlank() && !PasswordPolicy.emailValid(email)
     val passwordMissing get() = passwordTouched && password.isEmpty()
     val confirmationMissing get() = confirmationTouched && confirmation.isEmpty()
     val confirmationMismatch get() = confirmation.isNotEmpty() && confirmationTouched && confirmation != password
 
     /** Bouton « Continuer » de l'écran 06 : actif seulement si tous les critères sont respectés. */
     val canSubmitCredentials
-        get() = AccountRules.emailValid(email) && AccountRules.passwordValid(password) &&
+        get() = PasswordPolicy.emailValid(email) && PasswordPolicy.passwordValid(password) &&
             confirmation == password && termsAccepted && !loading
 
     val canSubmitCode get() = code.length == 6 && !loading
 
     val usernameMissing get() = usernameTouched && username.isBlank()
-    val usernameInvalid get() = usernameTouched && username.isNotBlank() && !AccountRules.usernameValid(username)
+    val usernameInvalid get() = usernameTouched && username.isNotBlank() && !PasswordPolicy.usernameValid(username)
 
     /** Bouton « Créer mon compte » de l'écran 08 (CGU en plus pour une inscription Google). */
-    val canCreateAccount get() = AccountRules.usernameValid(username) && (!fromGoogle || termsAccepted) && !loading
+    val canCreateAccount get() = PasswordPolicy.usernameValid(username) && (!fromGoogle || termsAccepted) && !loading
 }
 
 sealed interface SignupIntent {

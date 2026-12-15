@@ -4,8 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -20,6 +23,9 @@ import com.example.emploigo.ui.logbook.FavoritesRoute
 import com.example.emploigo.ui.logbook.LogbookRoute
 import com.example.emploigo.ui.login.LoginScreen
 import com.example.emploigo.ui.map.MapScreen
+import com.example.emploigo.ui.security.SecurityScreen
+import com.example.emploigo.ui.security.password.ChangePasswordScreen
+import com.example.emploigo.ui.settings.SettingsSheet
 import com.example.emploigo.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
@@ -34,7 +40,8 @@ fun AppNavHost(appTheme: AppTheme,
     // Session gardée (« Se souvenir de moi » ou compte tout juste créé) : on va droit à la carte.
     val startDestination = remember { if (session.signedIn.value) Routes.MAP else Routes.LOGIN }
 
-    // Session terminée (déconnexion, jeton de rafraîchissement refusé) : retour à la connexion.
+    // Session terminée (déconnexion, jeton refusé, suppression demandée) : retour à la connexion,
+    // depuis tout écran qui demande une session (design D6).
     LaunchedEffect(signedIn) {
         // Tout écran hors connexion et inscription demande une session.
         val route = navController.currentDestination?.route
@@ -52,6 +59,7 @@ fun AppNavHost(appTheme: AppTheme,
         }
         signupGraph(navController, onSignedIn = { navController.goToMap() })
         composable(Routes.MAP) {
+            var showSettings by rememberSaveable { mutableStateOf(false) }
             MapScreen(
                 appTheme = appTheme,
                 onThemeChange = onThemeChange,
@@ -60,6 +68,39 @@ fun AppNavHost(appTheme: AppTheme,
                     navController.navigate(Routes.establishment(siret, lat, lng)) { launchSingleTop = true }
                 },
                 onOpenLogbook = { lat, lng -> navController.navigate(Routes.logbook(lat, lng)) { launchSingleTop = true } },
+                onSettingsClick = { showSettings = true },
+            )
+            if (showSettings) {
+                SettingsSheet(
+                    onDismiss = { showSettings = false },
+                    onSecurity = {
+                        showSettings = false
+                        navController.navigate(Routes.SECURITY)
+                    },
+                    onLogout = {
+                        showSettings = false
+                        scope.launch { session.logout() }
+                    },
+                )
+            }
+        }
+        composable(Routes.SECURITY) { entry ->
+            val handle = entry.savedStateHandle
+            val passwordChanged by handle.getStateFlow(PASSWORD_CHANGED_KEY, false).collectAsState()
+            SecurityScreen(
+                onBack = { navController.popBackStack() },
+                onChangePassword = { navController.navigate(Routes.SECURITY_PASSWORD) },
+                passwordChanged = passwordChanged,
+                onPasswordChangedShown = { handle[PASSWORD_CHANGED_KEY] = false },
+            )
+        }
+        composable(Routes.SECURITY_PASSWORD) {
+            ChangePasswordScreen(
+                onBack = { navController.popBackStack() },
+                onDone = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set(PASSWORD_CHANGED_KEY, true)
+                    navController.popBackStack()
+                },
             )
         }
         composable(Routes.LOGBOOK, arguments = positionArguments()) { entry ->

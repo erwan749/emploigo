@@ -126,6 +126,8 @@ fun MapScreen(
     onOpenEstablishment: (siret: String, latitude: Double?, longitude: Double?) -> Unit,
     /** Onglet « Carnet de bord » de la barre du bas (écran 15) ; même position que pour la fiche. */
     onOpenLogbook: (latitude: Double?, longitude: Double?) -> Unit,
+    /** Ouvre la feuille « Paramètres » (écran 22, US 31) depuis la roue crantée de l'en-tête. */
+    onSettingsClick: () -> Unit,
     viewModel: MapViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -398,6 +400,7 @@ fun MapScreen(
             EmploiGoHeader(
                 appTheme = appTheme,
                 onThemeChange = onThemeChange,
+                onSettingsClick = onSettingsClick,
                 modifier = Modifier.onSizeChanged { headerHeight = it.height },
             )
             // Provisoire, en attendant l'écran Paramètres (22) et la barre de navigation.
@@ -601,6 +604,7 @@ private fun MapScreenPreview() {
             onLogoutClick = {},
             onOpenLogbook = { _, _ -> },
             onOpenEstablishment = { _, _, _ -> },
+            onSettingsClick = {},
         )
     }
 }

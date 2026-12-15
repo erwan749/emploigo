@@ -2,12 +2,19 @@ package com.example.emploigo
 
 import android.content.Context
 import com.example.emploigo.data.EstablishmentRepository
+import com.example.emploigo.data.account.AccountApi
+import com.example.emploigo.data.account.AccountRepositoryImpl
 import com.example.emploigo.data.auth.AuthApi
 import com.example.emploigo.data.auth.AuthRepository
 import com.example.emploigo.data.filters.FiltersStore
 import com.example.emploigo.data.filters.PrefsFiltersStore
+import com.example.emploigo.data.remote.client
 import com.example.emploigo.data.session.KeystoreSessionStore
 import com.example.emploigo.data.session.SessionManager
+import com.example.emploigo.domain.account.ChangePassword
+import com.example.emploigo.domain.account.PasswordLockState
+import com.example.emploigo.domain.account.RequestAccountDeletion
+import com.example.emploigo.domain.account.SessionEndNotices
 
 /**
  * Les objets partagés par toute l'app, créés une fois au démarrage ([EmploiGoApp]).
@@ -24,11 +31,26 @@ object AppGraph {
     lateinit var filters: FiltersStore
         private set
 
+    /** Sécurité du compte (US 31) : le reste de l'app ne voit que ces cas d'usage du domain. */
+    lateinit var changePassword: ChangePassword
+        private set
+    lateinit var requestAccountDeletion: RequestAccountDeletion
+        private set
+    /** Sans [init] (tests unitaires qui créent l'écran de connexion à la main), aucun message à montrer. */
+    val sessionNotices: SessionEndNotices
+        get() = if (::session.isInitialized) session else SessionEndNotices { null }
+
+    /** Blocage du changement de mot de passe, gardé tant que l'app vit (design D4). */
+    val passwordLock = PasswordLockState()
+
     fun init(context: Context) {
         val authApi = AuthApi()
         session = SessionManager(KeystoreSessionStore(context), authApi)
         auth = AuthRepository(authApi, session)
         establishments = EstablishmentRepository()
         filters = PrefsFiltersStore(context)
+        val account = AccountRepositoryImpl(AccountApi(client, session), session)
+        changePassword = ChangePassword(account)
+        requestAccountDeletion = RequestAccountDeletion(account)
     }
 }
