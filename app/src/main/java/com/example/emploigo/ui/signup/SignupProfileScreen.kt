@@ -39,6 +39,7 @@ import com.example.emploigo.ui.auth.text
 import com.example.emploigo.ui.components.AuthCheckbox
 import com.example.emploigo.ui.components.AuthErrorMessage
 import com.example.emploigo.ui.components.AuthTextField
+import com.example.emploigo.ui.components.UsernameRulesList
 import com.example.emploigo.ui.components.AuthTitle
 import com.example.emploigo.ui.components.AvatarBadge
 import com.example.emploigo.ui.components.AvatarBubble
@@ -107,6 +108,7 @@ fun SignupProfileScreen(state: SignupUiState, onIntent: (SignupIntent) -> Unit, 
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     onFocusLost = { onIntent(SignupIntent.UsernameLeft) },
                 )
+                UsernameRulesList(state.usernameMet)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.favorite, modifier = Modifier.size(14.dp))
                     Text(stringResource(R.string.profile_username_private), color = colors.text, fontFamily = Inter, fontSize = 13.sp)

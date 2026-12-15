@@ -2,6 +2,7 @@ package com.example.emploigo
 
 import com.example.emploigo.domain.account.PasswordPolicy
 import com.example.emploigo.domain.account.PasswordPolicy.PasswordCriterion
+import com.example.emploigo.domain.account.PasswordPolicy.UsernameCriterion
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -37,8 +38,31 @@ class PasswordRuleTest {
         }
     }
 
+    /** Mêmes cas que l'API (test/fixtures/username-rule-cases.json), tiret compris. */
+    @Test
+    fun pseudoCasPartagesAvecLApi() {
+        val text = javaClass.classLoader!!.getResource("username-rule-cases.json").readText()
+        val cases = Json.parseToJsonElement(text).jsonObject["cases"]!!.jsonArray
+        assertTrue(cases.size > 15)
+        for (case in cases.map { it.jsonObject }) {
+            val name = case["name"]!!.jsonPrimitive.content
+            val input = case["input"]!!.jsonPrimitive.content
+            assertEquals(name, case["accepted"]!!.jsonPrimitive.boolean, PasswordPolicy.usernameValid(input))
+        }
+    }
+
+    @Test
+    fun pseudoCriteresAffiches() {
+        assertEquals(emptySet<UsernameCriterion>(), PasswordPolicy.usernameMet("  "))
+        assertEquals(setOf(UsernameCriterion.CHARACTERS, UsernameCriterion.NO_DOUBLE_DOT), PasswordPolicy.usernameMet("a"))
+        assertEquals(setOf(UsernameCriterion.LENGTH, UsernameCriterion.NO_DOUBLE_DOT), PasswordPolicy.usernameMet("léa"))
+        assertEquals(setOf(UsernameCriterion.LENGTH, UsernameCriterion.CHARACTERS), PasswordPolicy.usernameMet("a..b"))
+        assertEquals(UsernameCriterion.entries.toSet(), PasswordPolicy.usernameMet("jean-marc"))
+    }
+
     @Test
     fun pseudoEmailEtCode() {
+        assertTrue(PasswordPolicy.usernameValid("jean-marc"))
         assertTrue(PasswordPolicy.usernameValid("jeune_dijon.21"))
         assertFalse(PasswordPolicy.usernameValid("léa"))
         assertFalse(PasswordPolicy.usernameValid("a"))

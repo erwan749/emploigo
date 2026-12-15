@@ -2,8 +2,8 @@ package com.example.emploigo.domain.account
 
 /**
  * Règles de saisie du compte (domain : Kotlin pur), identiques à celles de l'API (src/modules/auth/rules.js).
- * Les deux côtés sont vérifiés par les mêmes cas : test/fixtures/password-rule-cases.json de l'API,
- * copié dans app/src/test/resources (voir PasswordRuleTest).
+ * Les deux côtés sont vérifiés par les mêmes cas : test/fixtures/password-rule-cases.json et
+ * username-rule-cases.json de l'API, copiés dans app/src/test/resources (voir PasswordRuleTest).
  */
 object PasswordPolicy {
     const val PASSWORD_MIN = 12
@@ -37,10 +37,28 @@ object PasswordPolicy {
 
     fun passwordValid(password: String) = passwordMet(password).size == PasswordCriterion.entries.size
 
-    private val USERNAME = Regex("""^(?!.*\.\.)[A-Za-z0-9_.]{2,32}$""")
+    const val USERNAME_MIN = 2
+    const val USERNAME_MAX = 32
 
-    /** Pseudo : 2 à 32 lettres sans accent, chiffres, _ ou ., sans deux points de suite. */
-    fun usernameValid(username: String) = USERNAME.matches(username.trim())
+    /** Les 3 critères affichés sous le champ pseudo (écran 08). */
+    enum class UsernameCriterion { LENGTH, CHARACTERS, NO_DOUBLE_DOT }
+
+    /**
+     * Les critères du pseudo respectés, espaces autour ignorés (l'API les retire aussi) :
+     * 2 à 32 caractères, seulement des lettres sans accent, chiffres, -, _ ou ., sans deux points de suite.
+     * Un pseudo vide ne respecte aucun critère.
+     */
+    fun usernameMet(username: String): Set<UsernameCriterion> {
+        val trimmed = username.trim()
+        if (trimmed.isEmpty()) return emptySet()
+        val met = mutableSetOf<UsernameCriterion>()
+        if (trimmed.length in USERNAME_MIN..USERNAME_MAX) met += UsernameCriterion.LENGTH
+        if (trimmed.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "-_." }) met += UsernameCriterion.CHARACTERS
+        if (".." !in trimmed) met += UsernameCriterion.NO_DOUBLE_DOT
+        return met
+    }
+
+    fun usernameValid(username: String) = usernameMet(username).size == UsernameCriterion.entries.size
 
     private val EMAIL = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""")
 

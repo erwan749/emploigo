@@ -53,6 +53,7 @@ data class SignupUiState(
     val canSubmitCode get() = code.length == 6 && !loading
 
     val usernameMissing get() = usernameTouched && username.isBlank()
+    val usernameMet get() = PasswordPolicy.usernameMet(username)
     val usernameInvalid get() = usernameTouched && username.isNotBlank() && !PasswordPolicy.usernameValid(username)
 
     /** Bouton « Créer mon compte » de l'écran 08 (CGU en plus pour une inscription Google). */
