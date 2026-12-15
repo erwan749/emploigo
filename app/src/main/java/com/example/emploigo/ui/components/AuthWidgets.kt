@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.emploigo.R
 import com.example.emploigo.domain.account.PasswordPolicy.PasswordCriterion
+import com.example.emploigo.domain.account.PasswordPolicy.UsernameCriterion
 import com.example.emploigo.ui.theme.EmploiGoTheme
 import com.example.emploigo.ui.theme.Inter
 import com.example.emploigo.ui.theme.JetBrainsMono
@@ -67,13 +68,25 @@ fun AuthCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier:
  */
 @Composable
 fun PasswordRulesList(met: Set<PasswordCriterion>, modifier: Modifier = Modifier) {
-    val colors = EmploiGoTheme.colors
     val labels = stringArrayResource(R.array.auth_password_rules)
+    RulesChecklist(PasswordCriterion.entries.mapIndexed { index, criterion -> labels[index] to (criterion in met) }, modifier)
+}
+
+/** Les 3 règles du pseudo sous le champ (écran 08), affichées comme celles du mot de passe. */
+@Composable
+fun UsernameRulesList(met: Set<UsernameCriterion>, modifier: Modifier = Modifier) {
+    val labels = stringArrayResource(R.array.auth_username_rules)
+    RulesChecklist(UsernameCriterion.entries.mapIndexed { index, criterion -> labels[index] to (criterion in met) }, modifier)
+}
+
+/** Une liste de règles : « ○ » tant qu'une règle manque, « ✓ » dès qu'elle est respectée. */
+@Composable
+private fun RulesChecklist(rules: List<Pair<String, Boolean>>, modifier: Modifier = Modifier) {
+    val colors = EmploiGoTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        PasswordCriterion.entries.forEachIndexed { index, criterion ->
-            val ok = criterion in met
+        rules.forEach { (label, ok) ->
             Text(
-                text = (if (ok) "✓  " else "○  ") + labels[index],
+                text = (if (ok) "✓  " else "○  ") + label,
                 // Sur fond clair, primary (jaune ou vert clair) passe sous 3:1 : on garde le texte, en gras.
                 color = when {
                     !ok -> colors.textSecondary
