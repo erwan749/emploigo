@@ -14,25 +14,19 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.emploigo.R
 import com.example.emploigo.ui.theme.AppTheme
 import com.example.emploigo.ui.theme.EmploiGoTheme
-import com.example.emploigo.ui.theme.JetBrainsMono
 
 /**
- * Bandeau du haut commun aux écrans de l'app : logo « EMPLOI GO » centré et « Bouton thème ».
+ * Bandeau du haut commun aux écrans de l'app : logo « EmploiGo » centré (142 dp, variante du thème)
+ * et « Bouton thème ».
  *
  * Le bouton bascule seulement entre le clair et le sombre du thème choisi sur l'écran Apparence
  * (V2, Mission Locale) : soleil en sombre (passe au clair), lune en clair (passe au sombre).
@@ -61,14 +55,8 @@ fun EmploiGoHeader(
                 .fillMaxWidth()
                 .height(44.dp),
         ) {
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = palette.text)) { append("EMPLOI ") }
-                    withStyle(SpanStyle(color = palette.accent)) { append("GO") }
-                },
-                fontFamily = JetBrainsMono,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
+            EmploiGoLogo(
+                appTheme = appTheme,
                 modifier = Modifier.align(Alignment.Center),
             )
             IconButton(

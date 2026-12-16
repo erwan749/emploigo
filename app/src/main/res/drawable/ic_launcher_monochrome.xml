@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône monochrome (thèmes d'icônes Android 13+) : silhouette du « GO », recolorée par le système. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="-58.100" android:translateY="35.850" android:scaleX="0.10000" android:scaleY="0.10000">
+        <path
+            android:pathData="M1009 227L1005 178C1005 174.667 1008.33 172 1015 170C1021.67 168.667 1027.33 167.667 1032 167H1046C1055.33 167.667 1060 169.667 1060 173L1069 286C1064.33 289.333 1055 293.333 1041 298C1026.33 302.667 1009.67 305.667 991 307C956.333 310.333 927.667 301.667 905 281C881.667 260.333 868 228.333 864 185C860.667 147.667 868.333 116.667 887 92C905.667 66.6667 933.667 52.3333 971 49C987.667 47.6667 1003 48 1017 50C1030.33 52 1039.67 55.6667 1045 61C1045.67 63 1046.33 66.3333 1047 71C1047 76.3333 1045.67 84 1043 94C1040.33 104 1037 111.667 1033 117C1029 122.333 1026 125 1024 125C1022 125 1019.67 124.333 1017 123C1014.33 121.667 1009.67 120 1003 118C996.333 116.667 990 116.333 984 117C968.667 118.333 957 124.333 949 135C940.333 145 937 160 939 180C940.333 200 946.333 215 957 225C967.667 234.333 979 238.667 991 238C1003 236.667 1009 233 1009 227Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="40"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M1211 302C1281.69 302 1339 244.692 1339 174C1339 103.308 1281.69 46 1211 46C1140.31 46 1083 103.308 1083 174C1083 244.692 1140.31 302 1211 302Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="40"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M1304 257L1362 310Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M1304 257L1362 310"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="78"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
