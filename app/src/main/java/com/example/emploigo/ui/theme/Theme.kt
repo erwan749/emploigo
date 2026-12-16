@@ -22,6 +22,9 @@ enum class AppTheme(val label: String, val palette: EmploiGoColors) {
 
 val LocalEmploiGoColors = staticCompositionLocalOf { MlSombreColors }
 
+/** Thème courant, pour les éléments qui ont une variante par thème (le logo, par exemple). */
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.ML_SOMBRE }
+
 /** Accès aux tokens : EmploiGoTheme.colors.primary, EmploiGoTheme.colors.surface... */
 object EmploiGoTheme {
     val colors: EmploiGoColors
@@ -87,6 +90,7 @@ fun EmploiGoTheme(
 
     CompositionLocalProvider(
         LocalEmploiGoColors provides c,
+        LocalAppTheme provides appTheme,
         LocalDensity provides scaledDensity,
         LocalReadingFont provides readingFont,
     ) {

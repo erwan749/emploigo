@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -32,14 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,12 +50,12 @@ import com.example.emploigo.ui.auth.text
 import com.example.emploigo.ui.components.AuthCheckbox
 import com.example.emploigo.ui.components.AuthErrorMessage
 import com.example.emploigo.ui.components.AuthTextField
+import com.example.emploigo.ui.components.EmploiGoLogo
 import com.example.emploigo.ui.components.GoogleMark
 import com.example.emploigo.ui.components.PrimaryButton
 import com.example.emploigo.ui.components.SecondaryButton
 import com.example.emploigo.ui.theme.EmploiGoTheme
 import com.example.emploigo.ui.theme.Inter
-import com.example.emploigo.ui.theme.JetBrainsMono
 
 /** Écran 04 « Connexion » (Figma 382:47). */
 @Composable
@@ -99,18 +97,11 @@ private fun LoginContent(state: LoginUiState, onIntent: (LoginIntent) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp),
     ) {
-        Spacer(Modifier.height(88.dp))
-        Text(
-            buildAnnotatedString {
-                append("EMPLOI ")
-                withStyle(SpanStyle(color = colors.accent)) { append("GO") }
-            },
-            color = colors.text,
-            fontFamily = JetBrainsMono,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 32.sp,
-        )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(86.dp))
+        // Logo 210 dp (Figma 756:8171). Le dessin a une marge de 5 dp à gauche : on la rattrape
+        // pour que les lettres s'alignent sur les champs.
+        EmploiGoLogo(Modifier.offset(x = (-5).dp), width = 210.dp)
+        Spacer(Modifier.height(10.dp))
         Text(stringResource(R.string.login_subtitle), color = colors.textSecondary, fontFamily = Inter, fontSize = 16.sp)
         Spacer(Modifier.height(30.dp))
 
